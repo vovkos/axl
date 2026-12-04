@@ -125,7 +125,7 @@ appendCharString(
 	utf32_t c
 ) {
 	if (enc::isPrintable(c) && c < 0x80)
-		string->append(c);
+		string->appendCu(c);
 	else if (c <= 0xffff)
 		string->appendFormat("\\u%04x", c);
 	else
@@ -142,7 +142,7 @@ appendCharRangeString(
 		appendCharString(string, from);
 	else {
 		appendCharString(string, from);
-		*string += '-';
+		string->appendCu('-');
 		appendCharString(string, to);
 	}
 }
@@ -155,13 +155,13 @@ getCharRangeString(
 ) {
 	string->clear();
 	if (from == to) {
-		*string = '\'';
+		string->copyCu('\'');
 		appendCharRangeString(string, from, to);
-		*string += '\'';
+		string->appendCu('\'');
 	} else {
-		*string = '[';
+		string->copyCu('[');
 		appendCharRangeString(string, from, to);
-		*string += ']';
+		string->appendCu(']');
 	}
 }
 

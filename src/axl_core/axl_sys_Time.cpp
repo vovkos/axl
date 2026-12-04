@@ -357,11 +357,11 @@ Time::format(
 			break;
 
 		case 'p':
-			string->append(m_hour >= 12 ? 'p' : 'a');
+			string->appendCu(m_hour >= 12 ? 'p' : 'a');
 			break;
 
 		case 'P':
-			string->append(m_hour >= 12 ? 'P' : 'A');
+			string->appendCu(m_hour >= 12 ? 'P' : 'A');
 			break;
 
 		case 'y':
@@ -405,7 +405,7 @@ Time::format(
 			break;
 
 		default:
-			string->append(*p);
+			string->appendCu(*p);
 		}
 
 		p0 = p + 1;

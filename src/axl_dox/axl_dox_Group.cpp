@@ -53,10 +53,10 @@ Group::generateDocumentation(
 		sl::StringRef compoundElementName = m_host->getItemCompoundElementName(item);
 		if (compoundElementName.isEmpty()) {
 			sectionDef.appendFormat("<memberdef id='%s'/>", refId.sz());
-			sectionDef.append('\n');
+			sectionDef.appendCu('\n');
 		} else {
 			itemXml->appendFormat("<%s refid='%s'/>", compoundElementName.sz(), refId.sz());
-			itemXml->append('\n');
+			itemXml->appendCu('\n');
 		}
 	}
 
@@ -72,7 +72,7 @@ Group::generateDocumentation(
 	for (; groupIt; groupIt++) {
 		Group* group = *groupIt;
 		itemXml->appendFormat("<innergroup refid='%s'/>", group->m_refId.sz());
-		itemXml->append('\n');
+		itemXml->appendCu('\n');
 	}
 
 	itemXml->append(getImportString());

@@ -361,7 +361,7 @@ public:
 				default:
 					C replace = (C)findEscapeReplaceChar(c);
 					if (replace != c) {
-						string->append(replace, 1);
+						string->appendCu(replace);
 						base = p + 1;
 					} else {
 						base = p;
@@ -387,7 +387,7 @@ public:
 				hexCode = strtoul(hexCodeString, NULL, 16);
 
 				if (hexCodeMaxLen == 2) { // \x
-					string->append((const C*)&hexCode, 1);
+					string->appendCu((C)hexCode);
 				} else { // \u or \U
 					C buffer[4];
 					C* end = UtfEncoding::Encoder::encode(buffer, hexCode);

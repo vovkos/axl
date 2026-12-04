@@ -386,7 +386,7 @@ size_t formatIntegerWithThousandSep_axl(sl::String* string, quint64 l) {
 
 	intptr_t i = string->getLength() - 3;
 	for (; i > 0; i -= 3)
-		string->insert(i, ',');
+		string->insertCu(i, ',');
 
 	return string->getLength();
 }

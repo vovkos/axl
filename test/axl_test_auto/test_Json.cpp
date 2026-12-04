@@ -85,9 +85,9 @@ protected:
 		const sl::StringRef& value
 	) {
 		m_log += tag;
-		m_log += ':';
+		m_log.appendCu(':');
 		m_log += value;
-		m_log += ';';
+		m_log.appendCu(';');
 		return true;
 	}
 };

@@ -108,10 +108,9 @@ CmdLineParserRoot::parseSwitch(
 	const char* p = arg.cp();
 	const char* end = arg.getEnd();
 
-	if (argKind == ArgKind_CharSwitch) {
-		switchName->copy(*p);
-		p++;
-	} else {
+	if (argKind == ArgKind_CharSwitch)
+		switchName->copyCu(*p++);
+	else {
 		const char* p0 = p;
 		while (p < end && *p != '=' && !isspace(*p))
 			p++;
@@ -195,15 +194,15 @@ getCmdLineHelpString(const ConstList<SwitchInfo>& switchInfoList) {
 
 			lineString = switchInfo->m_description;
 		} else {
-			lineString.copy(' ', indentSize);
+			lineString.copyCu(' ', indentSize);
 
 			ASSERT(switchInfo->m_nameTable[0]);
 			if (switchInfo->m_nameTable[0][1]) {
 				lineString += "--";
 				lineString += switchInfo->m_nameTable[0];
 			} else {
-				lineString += '-';
-				lineString += switchInfo->m_nameTable[0][0];
+				lineString.appendCu('-');
+				lineString.appendCu(switchInfo->m_nameTable[0][0]);
 			}
 
 			for (size_t i = 1; i < countof(switchInfo->m_nameTable); i++) {
@@ -216,22 +215,22 @@ getCmdLineHelpString(const ConstList<SwitchInfo>& switchInfoList) {
 					lineString += "--";
 					lineString += switchInfo->m_nameTable[i];
 				} else {
-					lineString += '-';
-					lineString += switchInfo->m_nameTable[i][0];
+					lineString.appendCu('-');
+					lineString.appendCu(switchInfo->m_nameTable[i][0]);
 				}
 			}
 
 			if (switchInfo->m_value) {
-				lineString += '=';
+				lineString.appendCu('=');
 				lineString += switchInfo->m_value;
 			}
 
 			size_t length = lineString.getLength();
 			if (length < descriptionCol) {
-				lineString.append(' ', descriptionCol - length);
+				lineString.appendCu(' ', descriptionCol - length);
 			} else {
 				lineString.appendNewLine();
-				lineString.append(' ', descriptionCol);
+				lineString.appendCu(' ', descriptionCol);
 			}
 
 			lineString += switchInfo->m_description;

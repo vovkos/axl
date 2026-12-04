@@ -282,7 +282,7 @@ getUsbDeviceSysFsPrefix(
 	for (size_t i = 1; i < depth; i++)
 		prefix->appendFormat(".%d", path[i]);
 
-	prefix->append('/');
+	prefix->appendCu('/');
 	return true;
 }
 

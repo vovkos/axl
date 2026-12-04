@@ -119,7 +119,7 @@ Parser::addComment(
 	}
 
 	if (!m_block->m_source.isEmpty())
-		m_block->m_source.append('\n');
+		m_block->m_source.appendCu('\n');
 
 	m_block->m_source.append(comment);
 
@@ -296,7 +296,7 @@ Parser::addComment(
 			m_block->m_currentDescription = &m_block->m_briefDescription;
 
 			if (!m_block->m_currentDescription->isEmpty())
-				m_block->m_currentDescription->append('\n');
+				m_block->m_currentDescription->appendCu('\n');
 
 			break;
 
@@ -304,7 +304,7 @@ Parser::addComment(
 			m_block->m_currentDescription = &m_block->m_detailedDescription;
 
 			if (!m_block->m_currentDescription->isEmpty())
-				m_block->m_currentDescription->append('\n');
+				m_block->m_currentDescription->appendCu('\n');
 
 			break;
 
@@ -371,7 +371,7 @@ Parser::addComment(
 
 				if (!m_block->m_currentDescription->isEmpty() &&
 					!isspace(m_block->m_currentDescription->getEnd()[-1]))
-					m_block->m_currentDescription->append(' ');
+					m_block->m_currentDescription->appendCu(' ');
 
 				m_block->m_currentDescription->append(token->m_data.m_string);
 			}
@@ -384,7 +384,7 @@ Parser::addComment(
 				!m_block->m_currentDescription->isEmpty()) { // empty line ends paragraph
 				m_block->m_currentDescription = &m_block->m_detailedDescription;
 			} else if (!m_block->m_currentDescription->isEmpty()) {
-				m_block->m_currentDescription->append('\n');
+				m_block->m_currentDescription->appendCu('\n');
 			}
 
 			m_indent = token->m_data.m_string;

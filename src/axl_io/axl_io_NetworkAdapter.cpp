@@ -68,7 +68,7 @@ getNetworkAdapterFlagString(uint_t flags) {
 	while (flags) {
 		flag = getFirstNetworkAdapterFlag(flags);
 
-		string += ' ';
+		string.appendCu(' ');
 		string += getNetworkAdapterFlagString(flag);
 
 		flags &= ~flag;

@@ -344,7 +344,7 @@ getAddrString_ip6(
 				string->append("::ffff:", 7);
 				isIp4 = true;
 			} else {
-				string->append(':');
+				string->appendCu(':');
 			}
 		} else {
 			for (size_t i = 0; i < maxZeroRunIdx; i++)
@@ -362,7 +362,7 @@ getAddrString_ip6(
 		} else {
 			size_t maxZeroRunEndIdx = maxZeroRunIdx + maxZeroRunLength;
 			if (maxZeroRunEndIdx >= 8) {
-				string->append(':');
+				string->appendCu(':');
 			} else {
 				for (size_t i = maxZeroRunEndIdx; i < 8; i++)
 					string->appendFormat(":%x", sl::swapByteOrder16(ip[i]));
@@ -403,7 +403,7 @@ getSockAddrString_ip6(
 		string->appendFormat("%%%d", addr->sin6_scope_id);
 
 	if (addr->sin6_port) {
-		string->insert(0, '[');
+		string->insertCu(0, '[');
 		string->appendFormat("]:%d", sl::swapByteOrder16(addr->sin6_port));
 	}
 

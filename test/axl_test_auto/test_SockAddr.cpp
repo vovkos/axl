@@ -214,7 +214,7 @@ testUnix() {
 	AXL_TEST_ASSERT(addr2.parse(path));
 	AXL_TEST_ASSERT(addr2.getString() == path);
 
-	path.append('a');
+	path.appendCu('a');
 	AXL_TEST_ASSERT(!addr2.parse(path));
 	AXL_TEST_ASSERT(!addr2.parse(""));
 

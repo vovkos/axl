@@ -69,7 +69,7 @@ public:
 			}
 
 			string.append(p0, p - p0);
-			string.append(' ');
+			string.appendCu(' ');
 			do {
 				p++;
 			} while (p < end && isspace(*p));

@@ -32,7 +32,7 @@ HidDbFileLoader::initialize(const sl::StringRef& fileName) {
 #endif
 
 	if (!m_dir.isSuffix('/'))
-		m_dir += '/';
+		m_dir.appendCu('/');
 }
 
 bool

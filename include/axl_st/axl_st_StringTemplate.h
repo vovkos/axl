@@ -175,7 +175,7 @@ protected:
 				return true;
 
 			if (token->m_pos.m_line > line)
-				scriptSource->append('\n', token->m_pos.m_line - line);
+				scriptSource->appendCu('\n', token->m_pos.m_line - line);
 
 			offset = token->m_pos.m_offset + token->m_pos.m_length;
 

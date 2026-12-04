@@ -250,7 +250,7 @@ printFieldArray(
 			field.getBitCount()
 		);
 
-		indent->append(' ', 4);
+		indent->appendCu(' ', 4);
 
 		printf(
 			"%sUsagePage: %s\n",
@@ -312,7 +312,7 @@ printCollection(
 		page->getUsageString(usage).sz()
 	);
 
-	indent->append(' ', 4);
+	indent->appendCu(' ', 4);
 	sl::ConstIterator<HidRdCollection> it = collection->getCollectionList().getHead();
 	for (; it; it++)
 		printCollection(indent, *it);
@@ -362,7 +362,7 @@ getHidRdValueFlagsString(uint_t flags) {
 		size_t i = sl::getLoBitIdx(flags);
 		if (i < countof(stringTable)) {
 			string += stringTable[i];
-			string += ' ';
+			string.appendCu(' ');
 		}
 
 		flags &= ~(1 << i);
@@ -499,7 +499,7 @@ getHidRdComplexUnitString(uint32_t unit) {
 			stringRef = getHidRdUnitAbbrString(unit);
 			if (exponent < 0) {
 				if (string.isEmpty())
-					string = '1';
+					string.copyCu('1');
 
 				string.appendFormat(
 					exponent == -1 ? "/%s" : "/%s%d",
@@ -508,7 +508,7 @@ getHidRdComplexUnitString(uint32_t unit) {
 				);
 			} else {
 				if (!string.isEmpty())
-					string += '*';
+					string.appendCu('*');
 
 				string.appendFormat(
 					exponent == 1 ? "%s" : "%s%d",
@@ -568,7 +568,7 @@ HidReport::print(sl::String* indent) const {
 		m_size
 	);
 
-	indent->append(' ', 4);
+	indent->appendCu(' ', 4);
 
 	printf(
 		"%sReportId: %d\n",
