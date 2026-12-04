@@ -48,92 +48,123 @@ namespace io {
 //..............................................................................
 
 #if (_AXL_OS_WIN)
-sl::String_w
-getTempDir_w() {
+bool
+getTempDir_w(sl::String_w* dir) {
 	wchar_t buffer_w[MAX_PATH + 1];
-	buffer_w[MAX_PATH] = 0;
-	::GetTempPathW(countof(buffer_w) - 1, buffer_w);
-	return buffer_w;
+	dword_t length = ::GetTempPathW(countof(buffer_w), buffer_w);
+	if (!length)
+		return err::failWithLastSystemError();
+
+	return dir->copy(buffer_w, length) != -1;
 }
 #endif
 
-sl::String
-getTempDir() {
+bool
+getTempDir(sl::String* dir) {
 #if (_AXL_OS_WIN)
-	return getTempDir_w();
-#else
-	sl::String tmpDir = ::getenv("TMPDIR");
-	if (!tmpDir.isEmpty())
-		return tmpDir;
+	char buffer[256];
+	sl::String_w dir_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	bool result = getTempDir_w(&dir_w);
+	if (!result)
+		return false;
 
-	static sl::String systemTmpDir("/tmp");
-	return systemTmpDir;
+	return dir->copy(dir_w) != -1;
+#else
+	const char* tmpDir = ::getenv("TMPDIR");
+	return dir->copy(tmpDir && *tmpDir ? tmpDir : "/tmp") != -1;
 #endif
 }
 
-sl::String
-getHomeDir() {
+bool
+getHomeDir(sl::String* dir) {
 #if (_AXL_OS_WIN)
 	wchar_t buffer_w[MAX_PATH + 1];
 	HRESULT result = ::SHGetFolderPathW(NULL, CSIDL_PROFILE, NULL, 0, buffer_w);
-	return SUCCEEDED(result) ? sl::String(buffer_w) : NULL;
+	if (!SUCCEEDED(result))
+		return err::fail((uint_t)result);
+
+	return dir->copy(buffer_w) != -1;
 #else
-	sl::String homeDir = getenv("HOME");
-	if (!homeDir.isEmpty())
-		return homeDir;
+	const char* homeDir = ::getenv("HOME");
+	if (homeDir && *homeDir)
+		return dir->copy(homeDir) != -1;
 
 	struct passwd* pw = ::getpwuid(::getuid());
-	return pw->pw_dir;
+	if (!pw)
+		return err::failWithLastSystemError();
+
+	return dir->copy(pw->pw_dir) != -1;
 #endif
 }
 
-sl::String
+bool
 createTempFile(
+	sl::String* fileName,
 	const sl::StringRef& dir,
 	const sl::StringRef& prefix
 ) {
 #if (_AXL_OS_WIN)
-	wchar_t buffer_w[MAX_PATH + 1];
-	::GetTempFileNameW(
-		!dir.isEmpty() ? dir.s2().sz() : getTempDir_w().sz(),
-		prefix.s2().szn(),
-		0,
-		buffer_w
-	);
+	char buffer[256];
+	sl::String_w dir_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	if (!dir.isEmpty())
+		dir_w = dir;
+	else if (!getTempDir_w(&dir_w))
+		return false;
 
-	return buffer_w;
+	wchar_t buffer_w[MAX_PATH + 1];
+	uint_t result = ::GetTempFileNameW(dir_w, prefix.s2().szn(), 0, buffer_w);
+	if (!result)
+		return err::failWithLastSystemError();
+
+	return fileName->copy(buffer_w) != -1;
 #else
-	sl::String fileName = !dir.isEmpty() ? dir : getTempDir();
-	if (!fileName.isSuffix('/'))
-		fileName += '/';
+	if (!dir.isEmpty())
+		*fileName = dir;
+	else if (!getTempDir(fileName))
+		return false;
+
+	if (!fileName->isSuffix('/'))
+		fileName->appendCu('/');
 
 	if (!prefix.isEmpty()) {
-		fileName += prefix;
-		fileName += "XXXXXX";
+		fileName->append(prefix);
+		fileName->append("XXXXXX");
 	} else {
-		fileName += "tmpXXXXXX";
+		fileName->append("tmpXXXXXX");
 	}
 
-	int fd = ::mkstemp(fileName.p());
-	if (fd == -1)
-		return sl::String();
+	int fd = ::mkstemp(fileName->p());
+	if (fd == -1) {
+		err::setLastSystemError();
+		fileName->clear();
+		return false;
+	}
 
-	close(fd);
-	return fileName;
+	::close(fd);
+	return true;
 #endif
 }
 
-sl::String
-getCurrentDir() {
+bool
+getCurrentDir(sl::String* dir) {
 #if (_AXL_OS_WIN)
-	wchar_t dir[1024] = { 0 };
-	::GetCurrentDirectoryW(countof(dir) - 1, dir);
-	return dir;
+	wchar_t buffer_w[1024];
+	dword_t length = ::GetCurrentDirectoryW(countof(buffer_w), buffer_w);
+	if (!length)
+		return err::failWithLastSystemError();
+
+	if (length >= countof(buffer_w))
+		return err::fail(err::SystemErrorCode_BufferTooSmall);
+
+	return dir->copy(buffer_w, length) != -1;
 #elif (_AXL_OS_POSIX)
 	char* p = ::get_current_dir_name();
-	sl::String dir = p;
+	if (!p)
+		return err::failWithLastSystemError();
+
+	size_t result = dir->copy(p);
 	::free(p);
-	return dir;
+	return result != -1;
 #endif
 }
 
@@ -148,14 +179,17 @@ setCurrentDir(const sl::StringRef& dir) {
 #endif
 }
 
-sl::String
-getExeFilePath() {
+bool
+getExeFilePath(sl::String* filePath) {
 #if (_AXL_OS_WIN)
-	wchar_t buffer[1024] = { 0 };
-	::GetModuleFileNameW(::GetModuleHandle(NULL), buffer, countof(buffer) - 1);
-	return buffer;
+	wchar_t buffer_w[1024];
+	dword_t length = ::GetModuleFileNameW(::GetModuleHandle(NULL), buffer_w, countof(buffer_w));
+	if (!length || length >= countof(buffer_w))
+		return err::failWithLastSystemError();
+
+	return filePath->copy(buffer_w, length) != -1;
 #elif (_AXL_OS_LINUX)
-	return getSymbolicLinkTarget("/proc/self/exe");
+	return getSymbolicLinkTarget(filePath, "/proc/self/exe");
 #elif (_AXL_OS_DARWIN)
 	uint32_t size = 0;
 	_NSGetExecutablePath(NULL, &size);
@@ -164,18 +198,21 @@ getExeFilePath() {
 	sl::Array<char> path(rc::BufKind_Stack, buffer, sizeof(buffer));
 	bool result = path.setCount(size);
 	if (!result)
-		return sl::String();
+		return false;
 
 	_NSGetExecutablePath(path.p(), &size);
-	return getFullFilePath(path.cp());
+	return getFullFilePath(filePath, path.cp());
 #else
 #	error unsupported OS
 #endif
 }
 
-sl::String
-getExeDir() {
-	return io::getDir(io::getExeFilePath());
+bool
+getExeDir(sl::String* dir) {
+	sl::String filePath;
+	return
+		getExeFilePath(&filePath) &&
+		getDir(dir, filePath);
 }
 
 bool
@@ -202,6 +239,7 @@ bool
 isDir(const sl::StringRef& fileName) {
 	char buffer[256];
 	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	fileName_w = fileName;
 	return isDir(fileName_w);
 }
 
@@ -298,32 +336,34 @@ ensureDirExists(const sl::StringRef& fileName0) {
 
 #endif
 
-sl::String
-getFullFilePath(const sl::StringRef& fileName) {
+bool
+getFullFilePath(
+	sl::String* filePath,
+	const sl::StringRef& fileName
+) {
 #if (_AXL_OS_WIN)
-	char buffer[256];
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	char buffer[2][256];
+	sl::String_w fileName_w(rc::BufKind_Stack, buffer[0], sizeof(buffer[0]));
+	sl::String_w filePath_w(rc::BufKind_Stack, buffer[1], sizeof(buffer[1]));
 	fileName_w = fileName;
 
 	size_t bufferLength = ::GetFullPathNameW(fileName_w, 0, NULL, NULL);
 	if (!bufferLength)
-		return err::failWithLastSystemError(NULL);
-
-	sl::String_w filePath;
+		return err::failWithLastSystemError();
 
 	for (;;) {
-		wchar_t* p = filePath.createBuffer(bufferLength);
+		wchar_t* p = filePath_w.createBuffer(bufferLength);
 		if (!p)
-			return NULL;
+			return false;
 
 		size_t actualLength = ::GetFullPathNameW(fileName_w, bufferLength, p, NULL);
 		ASSERT(actualLength != bufferLength); // on success, it should be bufferLength - 1
 
 		if (!actualLength)
-			return err::failWithLastSystemError(NULL);
+			return err::failWithLastSystemError();
 
 		if (actualLength <= bufferLength)
-			return sl::String(filePath, actualLength);
+			return filePath->copy(p, actualLength) != -1;
 
 		bufferLength = actualLength; // try again with a bigger buffer
 	}
@@ -331,69 +371,96 @@ getFullFilePath(const sl::StringRef& fileName) {
 #elif (_AXL_OS_POSIX)
 	char fullPath[PATH_MAX];
 	char* p = ::realpath(fileName.sz(), fullPath);
-	return err::complete<char*>(p, NULL);
+	if (!p)
+		return err::failWithLastSystemError();
+
+	return filePath->copy(p) != -1;
 #endif
 }
 
-sl::String
-getDir(const sl::StringRef& filePath) {
+bool
+getDir(
+	sl::String* dir,
+	const sl::StringRef& filePath
+) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
 	sl::String_w filePath_w(rc::BufKind_Stack, buffer, sizeof(buffer));
 	filePath_w = filePath;
 
-	wchar_t drive[4] = { 0 };
-	wchar_t dir[1024] = { 0 };
+	wchar_t drive_w[4] = { 0 };
+	wchar_t dir_w[1024] = { 0 };
 
 	_wsplitpath_s(
 		filePath_w,
-		drive, countof(drive) - 1,
-		dir, countof(dir) - 1,
+		drive_w, countof(drive_w) - 1,
+		dir_w, countof(dir_w) - 1,
 		NULL, 0,
 		NULL, 0
 	);
 
-	sl::String string = drive;
-	string.append(dir);
-	return string;
-
+	dir->copy(drive_w);
+	return dir->append(dir_w) != -1;
 #elif (_AXL_OS_POSIX)
 	size_t i = filePath.reverseFind('/');
-	return i != -1 ? filePath.getLeftSubString(i + 1) : NULL;
+	if (i == -1) {
+		dir->clear();
+		return true;
+	}
+
+	*dir = filePath.getLeftSubString(i + 1);
+	return true;
 #endif
 }
 
-sl::String
-getFileName(const sl::StringRef& filePath) {
+bool
+getFileName(
+	sl::String* fileName,
+	const sl::StringRef& filePath
+) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
 	sl::String_w filePath_w(rc::BufKind_Stack, buffer, sizeof(buffer));
 	filePath_w = filePath;
 
-	wchar_t fileName[1024] = { 0 };
-	wchar_t extension[1024] = { 0 };
+	wchar_t name_w[1024] = { 0 };
+	wchar_t extension_w[1024] = { 0 };
 
 	_wsplitpath_s(
 		filePath_w,
 		NULL, 0,
 		NULL, 0,
-		fileName, countof(fileName) - 1,
-		extension, countof(extension) - 1
+		name_w, countof(name_w) - 1,
+		extension_w, countof(extension_w) - 1
 	);
 
-	sl::String string = fileName;
-	string.append(extension);
-	return string;
+	fileName->copy(name_w);
+	return fileName->append(extension_w) != -1;
 #elif (_AXL_OS_POSIX)
 	size_t i = filePath.reverseFind('/');
-	return i != -1 ? filePath.getSubString(i + 1) : filePath;
+	if (i == -1) {
+		*fileName = filePath;
+		return true;
+	}
+
+	*fileName = filePath.getSubString(i + 1);
+	return true;
 #endif
 }
 
-sl::String
-getExtension(const sl::StringRef& filePath) {
+bool
+getExtension(
+	sl::String* extension,
+	const sl::StringRef& filePath
+) {
 	size_t i = filePath.find('.');
-	return i != -1 ? filePath.getSubString(i) : NULL;
+	if (i == -1) {
+		extension->clear();
+		return true;
+	}
+
+	*extension = filePath.getSubString(i);
+	return true;
 }
 
 sl::String
@@ -410,18 +477,19 @@ concatFilePath(
 
 #if (_AXL_OS_WIN)
 	if (last != '\\' && last != '/')
-		filePath->append('\\');
+		filePath->appendCu('\\');
 #elif (_AXL_OS_POSIX)
 	if (last != '/')
-		filePath->append('/');
+		filePath->appendCu('/');
 #endif
 
 	filePath->append(fileName);
 	return *filePath;
 }
 
-sl::String
+bool
 findFilePath(
+	sl::String* fullFilePath,
 	const sl::StringRef& fileName,
 	const sl::StringRef& firstDir,
 	const sl::BoxList<sl::String>* dirList,
@@ -432,12 +500,12 @@ findFilePath(
 	if (!firstDir.isEmpty()) {
 		filePath = concatFilePath(firstDir, fileName);
 		if (doesFileExist(filePath))
-			return getFullFilePath(filePath);
+			return getFullFilePath(fullFilePath, filePath);
 	}
 
 	if (doFindInCurrentDir)
 		if (doesFileExist(fileName))
-			return getFullFilePath(fileName);
+			return getFullFilePath(fullFilePath, fileName);
 
 	if (dirList) {
 		sl::ConstBoxIterator<sl::String> dir = dirList->getHead();
@@ -445,11 +513,11 @@ findFilePath(
 			filePath.forceCopy(*dir);
 			concatFilePath(&filePath, fileName);
 			if (doesFileExist(filePath))
-				return getFullFilePath(filePath);
+				return getFullFilePath(fullFilePath, filePath);
 		}
 	}
 
-	return sl::String();
+	return err::fail(err::SystemErrorCode_ObjectNameNotFound);
 }
 
 #if (_AXL_OS_WIN)
@@ -567,32 +635,40 @@ getSymbolicLinkTarget(
 
 namespace win {
 
-sl::String_w
-getWindowsDir() {
+bool
+getWindowsDir(sl::String_w* dir) {
 	uint_t length = ::GetWindowsDirectoryW(NULL, 0);
+	if (!length)
+		return err::failWithLastSystemError();
 
-	sl::String_w dir;
-	wchar_t* p = dir.createBuffer(length);
+	wchar_t* p = dir->createBuffer(length);
 	if (!p)
-		return sl::String_w();
+		return false;
 
-	::GetWindowsDirectoryW(p, length + 1);
-	dir.updateLength();
-	return dir;
+	length = ::GetWindowsDirectoryW(p, length + 1);
+	if (!length)
+		return err::failWithLastSystemError();
+
+	dir->updateLength();
+	return true;
 }
 
-sl::String_w
-getSystemDir() {
+bool
+getSystemDir(sl::String_w* dir) {
 	uint_t length = ::GetSystemDirectoryW(NULL, 0);
+	if (!length)
+		return err::failWithLastSystemError();
 
-	sl::String_w dir;
-	wchar_t* p = dir.createBuffer(length);
+	wchar_t* p = dir->createBuffer(length);
 	if (!p)
-		return sl::String_w();
+		return false;
 
-	::GetSystemDirectoryW(p, length + 1);
-	dir.updateLength();
-	return dir;
+	length = ::GetSystemDirectoryW(p, length + 1);
+	if (!length)
+		return err::failWithLastSystemError();
+
+	dir->updateLength();
+	return true;
 }
 
 } // namespace win

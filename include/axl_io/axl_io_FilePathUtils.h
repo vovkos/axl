@@ -20,29 +20,81 @@ namespace io {
 
 //..............................................................................
 
-sl::String
-getTempDir();
+bool
+getTempDir(sl::String* dir);
 
+inline
 sl::String
-getHomeDir();
+getTempDir() {
+	sl::String dir;
+	getTempDir(&dir);
+	return dir;
+}
 
+bool
+getHomeDir(sl::String* dir);
+
+inline
 sl::String
-getCurrentDir();
+getHomeDir() {
+	sl::String dir;
+	getHomeDir(&dir);
+	return dir;
+}
+
+bool
+getCurrentDir(sl::String* dir);
+
+inline
+sl::String
+getCurrentDir() {
+	sl::String dir;
+	getCurrentDir(&dir);
+	return dir;
+}
 
 bool
 setCurrentDir(const sl::StringRef& dir);
 
-sl::String
+bool
 createTempFile(
+	sl::String* fileName,
 	const sl::StringRef& dir = NULL,
 	const sl::StringRef& prefix = NULL
 );
 
+inline
 sl::String
-getExeFilePath();
+createTempFile(
+	const sl::StringRef& dir = NULL,
+	const sl::StringRef& prefix = NULL
+) {
+	sl::String fileName;
+	createTempFile(&fileName, dir, prefix);
+	return fileName;
+}
 
+bool
+getExeFilePath(sl::String* filePath);
+
+inline
 sl::String
-getExeDir();
+getExeFilePath() {
+	sl::String filePath;
+	getExeFilePath(&filePath);
+	return filePath;
+}
+
+bool
+getExeDir(sl::String* dir);
+
+inline
+sl::String
+getExeDir() {
+	sl::String dir;
+	getExeDir(&dir);
+	return dir;
+}
 
 bool
 doesFileExist(const sl::StringRef& fileName);
@@ -67,17 +119,61 @@ isAbsolutePath(const sl::StringRef& fileName) {
 #endif
 }
 
-sl::String
-getFullFilePath(const sl::StringRef& fileName);
+bool
+getFullFilePath(
+	sl::String* filePath,
+	const sl::StringRef& fileName
+);
 
+inline
 sl::String
-getDir(const sl::StringRef& filePath);
+getFullFilePath(const sl::StringRef& fileName) {
+	sl::String filePath;
+	getFullFilePath(&filePath, fileName);
+	return filePath;
+}
 
-sl::String
-getFileName(const sl::StringRef& filePath);
+bool
+getDir(
+	sl::String* dir,
+	const sl::StringRef& filePath
+);
 
+inline
 sl::String
-getExtension(const sl::StringRef& filePath);
+getDir(const sl::StringRef& filePath) {
+	sl::String dir;
+	getDir(&dir, filePath);
+	return dir;
+}
+
+bool
+getFileName(
+	sl::String* fileName,
+	const sl::StringRef& filePath
+);
+
+inline
+sl::String
+getFileName(const sl::StringRef& filePath) {
+	sl::String fileName;
+	getFileName(&fileName, filePath);
+	return fileName;
+}
+
+bool
+getExtension(
+	sl::String* extension,
+	const sl::StringRef& filePath
+);
+
+inline
+sl::String
+getExtension(const sl::StringRef& filePath) {
+	sl::String extension;
+	getExtension(&extension, filePath);
+	return extension;
+}
 
 sl::String
 concatFilePath(
@@ -95,13 +191,38 @@ concatFilePath(
 	return concatFilePath(&filePath, fileName);
 }
 
+bool
+findFilePath(
+	sl::String* fullFilePath,
+	const sl::StringRef& fileName,
+	const sl::StringRef& firstDir,
+	const sl::BoxList<sl::String>* dirList,
+	bool doFindInCurrentDir = true
+);
+
+inline
+bool
+findFilePath(
+	sl::String* fullFilePath,
+	const sl::StringRef& fileName,
+	const sl::BoxList<sl::String>* dirList,
+	bool doFindInCurrentDir = true
+) {
+	return findFilePath(fullFilePath, fileName, NULL, dirList, doFindInCurrentDir);
+}
+
+inline
 sl::String
 findFilePath(
 	const sl::StringRef& fileName,
 	const sl::StringRef& firstDir,
 	const sl::BoxList<sl::String>* dirList,
 	bool doFindInCurrentDir = true
-);
+) {
+	sl::String fullFilePath;
+	findFilePath(&fullFilePath, fileName, firstDir, dirList, doFindInCurrentDir);
+	return fullFilePath;
+}
 
 inline
 sl::String
@@ -110,7 +231,9 @@ findFilePath(
 	const sl::BoxList<sl::String>* dirList,
 	bool doFindInCurrentDir = true
 ) {
-	return findFilePath(fileName, NULL, dirList, doFindInCurrentDir);
+	sl::String fullFilePath;
+	findFilePath(&fullFilePath, fileName, NULL, dirList, doFindInCurrentDir);
+	return fullFilePath;
 }
 
 bool
@@ -159,11 +282,27 @@ getSymbolicLinkTarget(const sl::StringRef_w& linkName) {
 	return targetName;
 }
 
-sl::String_w
-getWindowsDir();
+bool
+getWindowsDir(sl::String_w* dir);
 
+inline
 sl::String_w
-getSystemDir();
+getWindowsDir() {
+	sl::String_w dir;
+	getWindowsDir(&dir);
+	return dir;
+}
+
+bool
+getSystemDir(sl::String_w* dir);
+
+inline
+sl::String_w
+getSystemDir() {
+	sl::String_w dir;
+	getSystemDir(&dir);
+	return dir;
+}
 
 } // namespace win
 
