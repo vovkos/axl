@@ -245,10 +245,14 @@ public:
 		return result;
 	}
 
+	template <
+		typename T,
+		typename = typename std::enable_if<std::is_integral<T>::value>::type
+	>
 	String
-	operator + (utf32_t c) const {
+	operator + (T c) const {
 		String result = *this;
-		result.append(c);
+		result.appendCp(c);
 		return result;
 	}
 
@@ -974,15 +978,15 @@ public:
 		copy(p, (C3*)end - p);
 	}
 
-	StringBase(utf32_t x) {
-		copy(x);
-	}
-
+	template <
+		typename T,
+		typename = typename std::enable_if<std::is_integral<T>::value>::type
+	>
 	StringBase(
-		utf32_t x,
+		T x,
 		size_t count
 	) {
-		copy(x, count);
+		copyCp(x, count);
 	}
 
 	StringBase(
@@ -1052,12 +1056,6 @@ public:
 	}
 
 	StringBase&
-	operator = (utf32_t x) {
-		copy(x);
-		return *this;
-	}
-
-	StringBase&
 	operator += (const StringRef& string) {
 		append(string);
 		return *this;
@@ -1093,9 +1091,13 @@ public:
 		return *this;
 	}
 
+	template <
+		typename T,
+		typename = typename std::enable_if<std::is_integral<T>::value>::type
+	>
 	StringBase&
-	operator += (utf32_t x) {
-		append(x);
+	operator += (T x) {
+		appendCp(x);
 		return *this;
 	}
 
@@ -1251,17 +1253,58 @@ public:
 	}
 
 	size_t
-	copy(utf32_t x) {
-		if (!x) {
+	copyCu(C c) {
+		if (!createBuffer(1, false))
+			return -1;
+
+		*this->m_p = c;
+		return 1;
+	}
+
+	size_t
+	copyCu(
+		C c,
+		size_t count
+	) {
+		if (!count) {
 			clear();
 			return 0;
 		}
 
-		return copy(x, 1);
+		if (!createBuffer(count, false))
+			return -1;
+
+		Details::fill(this->m_p, c, count);
+		return count;
+	}
+
+	template <typename T>
+	size_t
+	copyCp(T x) {
+		return copyCp((utf32_t)(typename std::make_unsigned<T>::type)x);
 	}
 
 	size_t
-	copy(
+	copyCp(utf32_t x) {
+		size_t cpLength = Encoding::Encoder::getEncodeLength(x);
+		if (!createBuffer(cpLength, false))
+			return -1;
+
+		Encoding::Encoder::encode(this->m_p, x);
+		return cpLength;
+	}
+
+	template <typename T>
+	size_t
+	copyCp(
+		T x,
+		size_t count
+	) {
+		return copyCp((utf32_t)(typename std::make_unsigned<T>::type)x, count);
+	}
+
+	size_t
+	copyCp(
 		utf32_t x,
 		size_t count
 	) {
@@ -1272,15 +1315,15 @@ public:
 
 		C pattern[sizeof(utf32_t) / sizeof(C)];
 		C* end = Encoding::Encoder::encode(pattern, x);
-		size_t codePointLength = end - pattern;
-		ASSERT(codePointLength <= countof(pattern));
+		size_t cpLength = end - pattern;
+		ASSERT(cpLength <= countof(pattern));
 
-		size_t newLength = count * codePointLength;
-		if (!createBuffer(newLength, false))
+		size_t length = count * cpLength;
+		if (!createBuffer(length, false))
 			return -1;
 
-		fillWithPattern(this->m_p, pattern, codePointLength, count);
-		return newLength;
+		fillWithPattern(this->m_p, pattern, cpLength, count);
+		return length;
 	}
 
 	size_t
@@ -1344,16 +1387,31 @@ public:
 	}
 
 	size_t
-	append(utf32_t x) {
-		return x ? append(x, 1) : this->m_length;
+	appendCu(C c) {
+		return insertCu(-1, c);
 	}
 
 	size_t
-	append(
-		utf32_t x,
+	appendCu(
+		C c,
 		size_t count
 	) {
-		return insert(-1, x, count);
+		return insertCu(-1, c, count);
+	}
+
+	template <typename T>
+	size_t
+	appendCp(T x) {
+		return insertCp(-1, x);
+	}
+
+	template <typename T>
+	size_t
+	appendCp(
+		T x,
+		size_t count
+	) {
+		return insertCp(-1, x, count);
 	}
 
 	size_t
@@ -1391,13 +1449,11 @@ public:
 		const C* p,
 		size_t length = -1
 	) {
-		size_t oldLength = this->m_length;
-
 		if (length == -1)
 			length = Details::calcLength(p);
 
 		if (length == 0)
-			return oldLength;
+			return this->m_length;
 
 		rc::Ptr<void> shadow;
 		if (this->m_hdr && this->m_hdr->isInsideBuffer(p))
@@ -1408,7 +1464,7 @@ public:
 			return -1;
 
 		Details::copy(dst, p, length);
-		return oldLength + length;
+		return this->m_length;
 	}
 
 	size_t
@@ -1417,13 +1473,11 @@ public:
 		const C2* p,
 		size_t length = -1
 	) {
-		size_t oldLength = this->m_length;
-
 		if (length == -1)
 			length = Details2::calcLength(p);
 
 		if (length == 0)
-			return oldLength;
+			return this->m_length;
 
 		size_t insertLength = enc::Convert<Encoding, Encoding2>::calcRequiredLength(p, p + length);
 		C* dst = insertSpace(index, insertLength);
@@ -1431,7 +1485,7 @@ public:
 			return -1;
 
 		enc::Convert<Encoding, Encoding2>::convert_u(dst, p, p + length);
-		return oldLength + insertLength;
+		return this->m_length;
 	}
 
 	size_t
@@ -1440,13 +1494,11 @@ public:
 		const C3* p,
 		size_t length = -1
 	) {
-		size_t oldLength = this->m_length;
-
 		if (length == -1)
 			length = Details3::calcLength(p);
 
 		if (length == 0)
-			return oldLength;
+			return this->m_length;
 
 		size_t insertLength = enc::Convert<Encoding, Encoding3>::calcRequiredLength(p, p + length);
 		C* dst = insertSpace(index, insertLength);
@@ -1454,40 +1506,93 @@ public:
 			return -1;
 
 		enc::Convert<Encoding, Encoding3>::convert_u(dst, p, p + length);
-		return oldLength + insertLength;
+		return this->m_length;
 	}
 
 	size_t
-	insert(
+	insertCu(
+		size_t index,
+		C c
+	) {
+		C* dst = insertSpace(index, 1);
+		if (!dst)
+			return -1;
+
+		*dst = c;
+		return this->m_length;
+	}
+
+	size_t
+	insertCu(
+		size_t index,
+		C c,
+		size_t count
+	) {
+		if (count == 0)
+			return this->m_length;
+
+		C* dst = insertSpace(index, count);
+		if (!dst)
+			return -1;
+
+		Details::fill(dst, c, count);
+		return this->m_length;
+	}
+
+	template <typename T>
+	size_t
+	insertCp(
+		size_t index,
+		T x
+	) {
+		return insertCp(index, (utf32_t)(typename std::make_unsigned<T>::type)x);
+	}
+
+	size_t
+	insertCp(
 		size_t index,
 		utf32_t x
 	) {
-		return x ? insert(index, x, 1) : this->m_length;
+		size_t cpLength = Encoding::Encoder::getEncodeLength(x);
+		C* dst = insertSpace(index, cpLength);
+		if (!dst)
+			return -1;
+
+		Encoding::Encoder::encode(dst, x);
+		return this->m_length;
+	}
+
+	template <typename T>
+	size_t
+	insertCp(
+		size_t index,
+		T x,
+		size_t count
+	) {
+		return insertCp(index, (utf32_t)(typename std::make_unsigned<T>::type)x, count);
 	}
 
 	size_t
-	insert(
+	insertCp(
 		size_t index,
 		utf32_t x,
 		size_t count
 	) {
-		size_t oldLength = this->m_length;
-
 		if (count == 0)
-			return oldLength;
+			return this->m_length;
 
 		C pattern[sizeof(utf32_t) / sizeof(C)];
 		C* end = Encoding::Encoder::encode(pattern, x);
-		size_t codePointLength = end - pattern;
-		ASSERT(codePointLength <= countof(pattern));
+		size_t cpLength = end - pattern;
+		ASSERT(cpLength <= countof(pattern));
 
-		size_t insertLength = count * codePointLength;
-		C* dst = insertSpace(index, count * codePointLength);
+		size_t insertLength = count * cpLength;
+		C* dst = insertSpace(index, count * cpLength);
 		if (!dst)
 			return -1;
 
-		fillWithPattern(dst, pattern, codePointLength, count);
-		return oldLength + insertLength;
+		fillWithPattern(dst, pattern, cpLength, count);
+		return this->m_length;
 	}
 
 	size_t
@@ -1495,7 +1600,7 @@ public:
 #if (_AXL_OS_WIN)
 		return insert(index, Details::getCrLf(), 2);
 #else
-		return insert(index, '\n');
+		return insertCu(index, '\n');
 #endif
 	}
 
@@ -2052,24 +2157,18 @@ operator + (
 	return string;
 }
 
-template <typename C>
+template <
+	typename C,
+	typename T,
+	typename = typename std::enable_if<std::is_integral<T>::value>::type
+>
 StringBase<C>
 operator + (
-	char c,
+	T c,
 	const StringRefBase<C>& src
 ) {
-	StringBase<C> string(c);
-	string += src;
-	return string;
-}
-
-template <typename C>
-StringBase<C>
-operator + (
-	wchar_t c,
-	const StringRefBase<C>& src
-) {
-	StringBase<C> string(c);
+	StringBase<C> string;
+	string.copyCp(c);
 	string += src;
 	return string;
 }
