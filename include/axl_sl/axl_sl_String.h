@@ -246,11 +246,11 @@ public:
 	}
 
 	template <
-		typename T,
-		typename = typename std::enable_if<std::is_integral<T>::value>::type
+		typename CP,
+		typename = typename std::enable_if<std::is_integral<CP>::value>::type
 	>
 	String
-	operator + (T c) const {
+	operator + (CP c) const {
 		String result = *this;
 		result.appendCp(c);
 		return result;
@@ -979,11 +979,11 @@ public:
 	}
 
 	template <
-		typename T,
-		typename = typename std::enable_if<std::is_integral<T>::value>::type
+		typename CP,
+		typename = typename std::enable_if<std::is_integral<CP>::value>::type
 	>
 	StringBase(
-		T x,
+		CP x,
 		size_t count
 	) {
 		copyCp(x, count);
@@ -1092,11 +1092,11 @@ public:
 	}
 
 	template <
-		typename T,
-		typename = typename std::enable_if<std::is_integral<T>::value>::type
+		typename CP,
+		typename = typename std::enable_if<std::is_integral<CP>::value>::type
 	>
 	StringBase&
-	operator += (T x) {
+	operator += (CP x) {
 		appendCp(x);
 		return *this;
 	}
@@ -1278,10 +1278,10 @@ public:
 		return count;
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
-	copyCp(T x) {
-		return copyCp((utf32_t)(typename std::make_unsigned<T>::type)x);
+	copyCp(CP x) {
+		return copyCp((utf32_t)(typename std::make_unsigned<CP>::type)x);
 	}
 
 	size_t
@@ -1294,13 +1294,13 @@ public:
 		return cpLength;
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
 	copyCp(
-		T x,
+		CP x,
 		size_t count
 	) {
-		return copyCp((utf32_t)(typename std::make_unsigned<T>::type)x, count);
+		return copyCp((utf32_t)(typename std::make_unsigned<CP>::type)x, count);
 	}
 
 	size_t
@@ -1399,16 +1399,16 @@ public:
 		return insertCu(-1, c, count);
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
-	appendCp(T x) {
+	appendCp(CP x) {
 		return insertCp(-1, x);
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
 	appendCp(
-		T x,
+		CP x,
 		size_t count
 	) {
 		return insertCp(-1, x, count);
@@ -1539,13 +1539,13 @@ public:
 		return this->m_length;
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
 	insertCp(
 		size_t index,
-		T x
+		CP x
 	) {
-		return insertCp(index, (utf32_t)(typename std::make_unsigned<T>::type)x);
+		return insertCp(index, (utf32_t)(typename std::make_unsigned<CP>::type)x);
 	}
 
 	size_t
@@ -1562,14 +1562,14 @@ public:
 		return this->m_length;
 	}
 
-	template <typename T>
+	template <typename CP>
 	size_t
 	insertCp(
 		size_t index,
-		T x,
+		CP x,
 		size_t count
 	) {
-		return insertCp(index, (utf32_t)(typename std::make_unsigned<T>::type)x, count);
+		return insertCp(index, (utf32_t)(typename std::make_unsigned<CP>::type)x, count);
 	}
 
 	size_t
@@ -2159,12 +2159,12 @@ operator + (
 
 template <
 	typename C,
-	typename T,
-	typename = typename std::enable_if<std::is_integral<T>::value>::type
+	typename CP,
+	typename = typename std::enable_if<std::is_integral<CP>::value>::type
 >
 StringBase<C>
 operator + (
-	T c,
+	CP c,
 	const StringRefBase<C>& src
 ) {
 	StringBase<C> string;
