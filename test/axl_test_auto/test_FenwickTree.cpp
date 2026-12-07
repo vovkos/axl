@@ -196,7 +196,7 @@ lcg(uint32_t* seed) {
 void
 verifyTree(
 	const FenwickTree& tree,
-	const sl::Array<Counters>& reference
+	const sl::ArrayRef<Counters>& reference
 ) {
 	size_t count = reference.getCount();
 	AXL_TEST_ASSERT(tree.getCount() == count);

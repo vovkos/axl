@@ -261,7 +261,7 @@ template <typename Tree, typename Stat, typename Value>
 void
 verifyTree(
 	Tree& tree,
-	const sl::Array<Value>& reference
+	const sl::ArrayRef<Value>& reference
 ) {
 #ifdef _AXL_DEBUG
 	tree.assertValid();
@@ -295,7 +295,7 @@ template <typename SubStat>
 void
 verifyQueries(
 	ItemTree& tree,
-	const sl::Array<Item>& reference,
+	const sl::ArrayRef<Item>& reference,
 	uint64_t Item::* field
 ) {
 	size_t count = reference.getCount();

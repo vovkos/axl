@@ -84,7 +84,7 @@ verifyBlock(
 void
 verifyAll(
 	io::FileHeap* heap,
-	const sl::Array<Alloc>& live
+	const sl::ArrayRef<Alloc>& live
 ) {
 	AXL_TEST_ASSERT(heap->getBlockCount() >= live.getCount()); // total blocks >= allocated blocks
 

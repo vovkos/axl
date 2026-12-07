@@ -237,7 +237,7 @@ template <typename Tree>
 void
 verifyTree(
 	const Tree& tree,
-	const sl::Array<Span>& reference
+	const sl::ArrayRef<Span>& reference
 ) {
 	typedef typename Tree::ConstIterator ConstIterator; // a const tree yields const iterators
 
