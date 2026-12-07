@@ -50,14 +50,6 @@ public:
 	size_t
 	saveDer(sl::Array<char>* buffer) const;
 
-	inline
-	sl::Array<char>
-	saveDer() const {
-		sl::Array<char> buffer;
-		saveDer(&buffer);
-		return buffer;
-	}
-
 	bool
 	loadPem(
 		const void* p,

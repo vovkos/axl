@@ -172,13 +172,6 @@ public:
 		return length;
 	}
 
-	sl::Array<C>
-	peek() {
-		sl::Array<C> buffer;
-		peek(&buffer);
-		return buffer;
-	}
-
 	size_t
 	readAll(sl::Array<C>* buffer) {
 		size_t result = peek(buffer);
@@ -187,13 +180,6 @@ public:
 
 		clear();
 		return result;
-	}
-
-	sl::Array<C>
-	readAll() {
-		sl::Array<C> buffer;
-		readAll(&buffer);
-		return buffer;
 	}
 
 	size_t

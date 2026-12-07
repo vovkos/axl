@@ -557,17 +557,6 @@ resolveHostName(
 	uint_t family = AF_UNSPEC
 );
 
-inline
-sl::Array<SockAddr>
-resolveHostName(
-	const sl::StringRef& name,
-	uint_t family = AF_UNSPEC
-) {
-	sl::Array<SockAddr> addrArray;
-	resolveHostName(&addrArray, name, family);
-	return addrArray;
-}
-
 //..............................................................................
 
 } // namespace io

@@ -5024,7 +5024,8 @@ void
 testBase32() {
 	char s[] = "NB2WSLBAM5XXM3TPEBUSA3LVOJQXMZLJFQQG25LSMF3GK2JMEBTW65TON4QGSIDIOVUSCIJBEE======";
 
-	sl::Array<char> dec = enc::Base32Encoding::decode(s);
+	sl::Array<char> dec;
+	enc::Base32Encoding::decode(&dec, s);
 	dec.append(0);
 	printf("decoded: %s\n", dec.cp());
 
@@ -5045,7 +5046,8 @@ testBase32() {
 			rwi[j] = (char)rand();
 
 		sl::String enc = enc::Base32Encoding::encode(source, size);
-		sl::Array<char> dec = enc::Base32Encoding::decode(enc);
+		sl::Array<char> dec;
+		enc::Base32Encoding::decode(&dec, enc);
 		ASSERT(dec.getCount() == size && memcmp(dec, source, size) == 0);
 	}
 }
@@ -5054,7 +5056,8 @@ void
 testBase64() {
 	char s[] = "aHVpLCBnb3ZubyBpIG11cmF2ZWk7IG11cmF2ZWksIGdvdm5vIGkgaHVpISEhIQ==";
 
-	sl::Array<char> dec = enc::Base64Encoding::decode(s);
+	sl::Array<char> dec;
+	enc::Base64Encoding::decode(&dec, s);
 	dec.append(0);
 	printf("decoded: %s\n", dec.cp());
 
@@ -5074,7 +5077,8 @@ testBase64() {
 			rwi[j] = (char)rand();
 
 		sl::String enc = enc::Base64Encoding::encode(source, size);
-		sl::Array<char> dec = enc::Base64Encoding::decode(enc);
+		sl::Array<char> dec;
+		enc::Base64Encoding::decode(&dec, enc);
 		ASSERT(dec.getCount() == size && memcmp(dec, source, size) == 0);
 	}
 }
@@ -6389,7 +6393,8 @@ copyPrintSslCertificate(X509* cert0) {
 	cry::X509Cert cert = cert0;
 	cry::X509Cert copyCert;
 
-	sl::Array<char> buffer = cert.saveDer();
+	sl::Array<char> buffer;
+	cert.saveDer(&buffer);
 	copyCert.loadDer(buffer, buffer.getCount());
 	printf("DER-copy:\n");
 	printSslCertificate(copyCert);

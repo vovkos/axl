@@ -272,12 +272,6 @@ public:
 		uint_t descriptorId
 	) const;
 
-	sl::Array<char>
-	getDescriptor(
-		libusb_descriptor_type descriptorType,
-		uint_t descriptorId
-	) const;
-
 	bool
 	getDeviceDescriptor(libusb_device_descriptor* descriptor) const;
 
@@ -414,17 +408,6 @@ UsbDevice::getDescriptor(
 	);
 
 	return result >= 0 ? result : err::fail<size_t>(-1, UsbError(result));
-}
-
-inline
-sl::Array<char>
-UsbDevice::getDescriptor(
-	libusb_descriptor_type descriptorType,
-	uint_t descriptorId
-) const {
-	sl::Array<char> descriptor;
-	getDescriptor(&descriptor, descriptorType, descriptorId);
-	return descriptor;
 }
 
 inline

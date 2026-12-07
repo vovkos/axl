@@ -102,14 +102,6 @@ public:
 		sl::Array<char>* buffer,
 		const sl::StringRef& source
 	);
-
-	static
-	sl::Array<char>
-	decode(const sl::StringRef& source) {
-		sl::Array<char> buffer;
-		decode(&buffer, source);
-		return buffer;
-	}
 };
 
 namespace impl {

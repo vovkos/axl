@@ -28,14 +28,6 @@ namespace iok {
 size_t
 getComputerGuid(sl::Array<char>* guid);
 
-inline
-sl::Array<char>
-getComputerGuid() {
-	sl::Array<char> guid;
-	getComputerGuid(&guid);
-	return guid;
-}
-
 //..............................................................................
 
 } // namespace iok

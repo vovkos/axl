@@ -62,17 +62,6 @@ public:
 		BN_CTX* ctx = NULL
 	) const;
 
-	sl::Array<char>
-	getData(
-		const EC_GROUP* group,
-		point_conversion_form_t form = POINT_CONVERSION_COMPRESSED,
-		BN_CTX* ctx = NULL
-	) const {
-		sl::Array<char> data;
-		getData(&data, group, form, ctx);
-		return data;
-	}
-
 	bool
 	setData(
 		const EC_GROUP* group,

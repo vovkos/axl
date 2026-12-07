@@ -449,30 +449,6 @@ public:
 	}
 
 	static
-	sl::Array<char>
-	encode(
-		CharCodec* codec,
-		const void* p,
-		size_t size,
-		uint_t flags = 0
-	) {
-		sl::Array<char> buffer;
-		encode(codec, &buffer, p, size, flags);
-		return buffer;
-	}
-
-	static
-	sl::Array<char>
-	encode(
-		CharCodecKind codecKind,
-		const void* p,
-		size_t size,
-		uint_t flags = 0
-	) {
-		return encode(getCharCodec(codecKind), p, size, flags);
-	}
-
-	static
 	size_t
 	decode(
 		CharCodec* codec,
@@ -490,28 +466,6 @@ public:
 		size_t size
 	) {
 		return decode(getCharCodec(codecKind), buffer, p, size);
-	}
-
-	static
-	sl::Array<char>
-	decode(
-		CharCodec* codec,
-		const void* p,
-		size_t size
-	) {
-		sl::Array<char> buffer;
-		decode(codec, &buffer, p, size);
-		return buffer;
-	}
-
-	static
-	sl::Array<char>
-	decode(
-		CharCodecKind codecKind,
-		const void* p,
-		size_t size
-	) {
-		return decode(getCharCodec(codecKind), p, size);
 	}
 };
 

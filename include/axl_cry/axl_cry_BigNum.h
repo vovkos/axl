@@ -107,13 +107,6 @@ public:
 	bool
 	getData(sl::Array<char>* data) const;
 
-	sl::Array<char>
-	getData() const {
-		sl::Array<char> data;
-		getData(&data);
-		return data;
-	}
-
 	bool
 	setData(
 		const void* p,

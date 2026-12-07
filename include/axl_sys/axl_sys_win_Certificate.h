@@ -77,9 +77,6 @@ public:
 		dword_t propId
 	) const;
 
-	sl::Array<char>
-	Certificate::getProperty(dword_t propId) const;
-
 	size_t
 	Certificate::getStringProperty(
 		sl::String_w* string,
@@ -122,11 +119,6 @@ public:
 	size_t
 	getThumbprint(sl::Array<char>* thumb) const {
 		return getProperty(thumb, CERT_SHA1_HASH_PROP_ID);
-	}
-
-	sl::Array<char>
-	getThumbprint() const {
-		return getProperty(CERT_FRIENDLY_NAME_PROP_ID);
 	}
 
 	sl::ArrayRef<char>
@@ -191,14 +183,6 @@ Certificate::getProperty(
 	buffer->setCount(size);
 	bool_t result = ::CertGetCertificateContextProperty(m_h, propId, buffer->p(), &size);
 	return result ? buffer->getCount() : err::failWithLastSystemError<size_t>(-1);
-}
-
-inline
-sl::Array<char>
-Certificate::getProperty(dword_t propId) const {
-	sl::Array<char> prop;
-	getProperty(&prop, propId);
-	return prop;
 }
 
 inline

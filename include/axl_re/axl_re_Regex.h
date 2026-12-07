@@ -186,13 +186,6 @@ public:
 	size_t
 	save(sl::Array<char>* buffer) const;
 
-	sl::Array<char>
-	save() const {
-		sl::Array<char> buffer;
-		save(&buffer);
-		return buffer;
-	}
-
 	// compilation
 
 	bool

@@ -50,14 +50,6 @@ public:
 		sl::Array<char>* buffer,
 		const sl::StringRef& string
 	);
-
-	static
-	sl::Array<char>
-	decode(const sl::StringRef& string) {
-		sl::Array<char> buffer;
-		decode(&buffer, string);
-		return buffer;
-	}
 };
 
 //..............................................................................

@@ -68,13 +68,6 @@ public:
 		sl::Array<char>* buffer
 	);
 
-	sl::Array<char>
-	getTokenInformation(TOKEN_INFORMATION_CLASS infoClass) {
-		sl::Array<char> buffer;
-		getTokenInformation(infoClass, &buffer);
-		return buffer;
-	}
-
 	bool
 	setTokenInformation(
 		TOKEN_INFORMATION_CLASS infoClass,

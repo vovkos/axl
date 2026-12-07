@@ -141,36 +141,6 @@ public:
 		utf32_t replacement = StdChar_Replacement
 	);
 
-	sl::Array<char>
-	encode_utf8(
-		const sl::StringRef_utf8& string,
-		utf32_t replacement = StdChar_Replacement
-	) {
-		sl::Array<char> buffer;
-		encode_utf8(&buffer, string, replacement);
-		return buffer;
-	}
-
-	sl::Array<char>
-	encode_utf16(
-		const sl::StringRef_utf16& string,
-		utf32_t replacement = StdChar_Replacement
-	) {
-		sl::Array<char> buffer;
-		encode_utf16(&buffer, string, replacement);
-		return buffer;
-	}
-
-	sl::Array<char>
-	encode_utf32(
-		const sl::StringRef_utf32& string,
-		utf32_t replacement = StdChar_Replacement
-	) {
-		sl::Array<char> buffer;
-		encode_utf32(&buffer, string, replacement);
-		return buffer;
-	}
-
 	// calc decode buffer
 
 	virtual

@@ -101,13 +101,6 @@ public:
 		sl::Array<char>* buffer
 	) const;
 
-	sl::Array<char>
-	extractFileToMem(size_t index) const {
-		sl::Array<char> buffer;
-		extractFileToMem(index, &buffer);
-		return buffer;
-	}
-
 	bool
 	extractFileToFile(
 		size_t index,

@@ -24,13 +24,6 @@ class ShmtReader: public ShmtBase {
 public:
 	size_t
 	read(sl::Array<char>* buffer);
-
-	sl::Array<char>
-	read() {
-		sl::Array<char> buffer;
-		read(&buffer);
-		return buffer;
-	}
 };
 
 //..............................................................................
