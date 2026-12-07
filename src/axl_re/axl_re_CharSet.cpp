@@ -125,7 +125,7 @@ appendCharString(
 	utf32_t c
 ) {
 	if (enc::isPrintable(c) && c < 0x80)
-		string->appendCu(c);
+		string->appendCu((char)c);
 	else if (c <= 0xffff)
 		string->appendFormat("\\u%04x", c);
 	else
