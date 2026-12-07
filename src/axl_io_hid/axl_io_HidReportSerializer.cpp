@@ -34,7 +34,7 @@ HidReportSerializer::saveReportDecodeInfo(
 	p = enc::encodeUleb128(p, report.getReportType());
 	p = enc::encodeUleb128(p, report.getReportId());
 
-	const sl::Array<const HidReportField*> fieldArray = report.getFieldArray();
+	const sl::Array<const HidReportField*>& fieldArray = report.getFieldArray();
 	size_t count = fieldArray.getCount();
 	for (size_t i = 0; i < count; i++) {
 		const HidReportField& field = *fieldArray[i];

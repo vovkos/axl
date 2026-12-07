@@ -46,7 +46,7 @@ public:
 		return m_name;
 	}
 
-	sl::Array<handle_t>
+	const sl::Array<handle_t>&
 	getItemArray() {
 		return m_itemArray;
 	}
