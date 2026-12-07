@@ -57,6 +57,17 @@ namespace zip {
 
 //..............................................................................
 
+static
+bool
+getZipFileStat(
+	mz_zip_archive_tag* zip,
+	size_t index,
+	mz_zip_archive_file_stat* stat
+) {
+	mz_bool result = mz_zip_reader_file_stat(zip, index, stat);
+	return result ? true : err::fail(err::SystemErrorCode_Unsuccessful);
+}
+
 void
 ZipReader::close() {
 	if (!m_zip)
@@ -115,9 +126,9 @@ ZipReader::getFileInfo(
 	ASSERT(isOpen());
 
 	mz_zip_archive_file_stat stat;
-	mz_bool result = mz_zip_reader_file_stat(m_zip, index, &stat);
+	bool result = getZipFileStat(m_zip, index, &stat);
 	if (!result)
-		return err::fail(err::SystemErrorCode_Unsuccessful);
+		return false;
 
 	fileInfo->m_centralDirOffset = stat.m_central_dir_ofs;
 	fileInfo->m_versionMadeBy = stat.m_version_made_by;
@@ -181,7 +192,7 @@ ZipReader::extractFileToMem(
 
 	mz_zip_archive_file_stat stat;
 	bool result =
-		mz_zip_reader_file_stat(m_zip, index, &stat) &&
+		getZipFileStat(m_zip, index, &stat) &&
 		buffer->reserve((size_t)stat.m_uncomp_size + 1);
 
 	if (!result)
@@ -189,8 +200,23 @@ ZipReader::extractFileToMem(
 
 	buffer->p()[(size_t)stat.m_uncomp_size] = 0; // ensure zero termination
 	buffer->setCount((size_t)stat.m_uncomp_size);
-
 	return extractFileToMem(index, buffer->p(), (size_t)stat.m_uncomp_size);
+}
+
+bool
+ZipReader::extractFileToMem(
+	size_t index,
+	sl::String* buffer
+) const {
+	ASSERT(isOpen());
+
+	mz_zip_archive_file_stat stat;
+	const char* p;
+
+	return
+		getZipFileStat(m_zip, index, &stat) &&
+		(p = buffer->createBuffer((size_t)stat.m_uncomp_size)) &&
+		extractFileToMem(index, buffer->p(), (size_t)stat.m_uncomp_size);
 }
 
 bool

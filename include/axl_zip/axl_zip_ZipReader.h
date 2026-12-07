@@ -102,6 +102,12 @@ public:
 	) const;
 
 	bool
+	extractFileToMem(
+		size_t index,
+		sl::String* buffer
+	) const;
+
+	bool
 	extractFileToFile(
 		size_t index,
 		const sl::StringRef& fileName
