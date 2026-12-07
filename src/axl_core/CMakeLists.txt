@@ -174,6 +174,10 @@ set(
 	${AXL_INC_DIR}/axl_sl/axl_sl_StringHashTable.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_Unpacker.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_CircularBuffer.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_QtConversions.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_StlConversions.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_PyConversions.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_Re2Conversions.h
 )
 
 set(

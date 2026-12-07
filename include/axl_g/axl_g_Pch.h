@@ -511,6 +511,12 @@ struct TailPaddingCheck: T {
 #	endif
 #endif
 
+// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+// conversion tag shared by all foreign-to-AXL conversions (e.g., qstring >> toAxl)
+
+AXL_SELECT_ANY struct ToAxl {} toAxl;
+
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 // 5) convenient vararg facilities
