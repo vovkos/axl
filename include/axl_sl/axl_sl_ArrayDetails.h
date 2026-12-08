@@ -36,13 +36,8 @@ public:
 	) {
 		T* back = dst + count - 1;
 		T* end = dst + count / 2;
-		T tmp;
-
-		for (; dst < end; dst++, back--) {
-			tmp = *dst;
-			*dst = *back;
-			*back = tmp;
-		}
+		for (; dst < end; dst++, back--)
+			std::swap(*dst, *back);
 	}
 
 	static
@@ -193,6 +188,31 @@ public:
 			}
 		}
 	}
+
+	static
+	void
+	move(
+		T* dst,
+		T* src,
+		size_t count
+	) {
+		if (src > dst || src + count <= dst) {
+			T* end = dst + count;
+			for (; dst < end; dst++, src++)
+				*dst = std::move(*src);
+		} else {
+			T* end = dst;
+
+			dst += count;
+			src += count;
+
+			while (dst > end) {
+				dst--;
+				src--;
+				*dst = std::move(*src);
+			}
+		}
+	}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
@@ -258,6 +278,16 @@ public:
 	copy(
 		T* dst,
 		const T* src,
+		size_t count
+	) {
+		memmove(dst, src, count * sizeof(T));
+	}
+
+	static
+	void
+	move(
+		T* dst,
+		T* src,
 		size_t count
 	) {
 		memmove(dst, src, count * sizeof(T));
