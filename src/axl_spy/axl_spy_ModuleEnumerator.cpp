@@ -10,30 +10,31 @@ namespace spy {
 #if (_AXL_OS_WIN)
 
 ModuleIterator::ModuleIterator(const sl::ArrayRef<HMODULE>& moduleArray) {
-	m_moduleArray = moduleArray;
+	size_t count = moduleArray.getCount();
+	size_t size = count * sizeof(HMODULE);
+	m_moduleArray = AXL_RC_NEW_EXTRA(ModuleArray, size);
+	m_moduleArray->m_count = count;
+	memcpy(m_moduleArray + 1, moduleArray.cp(), size);
 	m_index = 0;
 }
 
 ModuleIterator&
 ModuleIterator::operator ++ () {
-	if (m_index >= m_moduleArray.getCount())
-		return *this;
+	if (isValid()) {
+		m_index++;
+		m_moduleFileName.clear();
+	}
 
-	m_index++;
-	m_moduleFileName.clear();
 	return *this;
 }
 
 const sl::String&
 ModuleIterator::prepareModuleFileName() const {
-	ASSERT(m_moduleFileName.isEmpty());
-
-	if (m_index >= m_moduleArray.getCount())
-		return m_moduleFileName;
+	ASSERT(m_moduleFileName.isEmpty() && isValid());
 
 	wchar_t fileName[1024];
 	fileName[countof(fileName) - 1] = 0;
-	::GetModuleFileNameW(m_moduleArray[m_index], fileName, countof(fileName) - 1);
+	::GetModuleFileNameW(m_moduleArray->getModule(m_index), fileName, countof(fileName) - 1);
 	m_moduleFileName = fileName;
 	return m_moduleFileName;
 }

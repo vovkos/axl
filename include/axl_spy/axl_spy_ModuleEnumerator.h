@@ -11,19 +11,35 @@ namespace spy {
 
 class ModuleIterator {
 protected:
+	struct ModuleArray: public rc::RefCount {
+		size_t m_count;
+
+		HMODULE
+		getModule(size_t index) const {
+			ASSERT(index < m_count);
+			return ((HMODULE*)(this + 1))[index];
+		}
+	};
+
+protected:
+	rc::Ptr<ModuleArray> m_moduleArray;
 	mutable sl::String m_moduleFileName;
-	sl::ArrayRef<HMODULE> m_moduleArray;
 	size_t m_index;
 
 public:
 	ModuleIterator() {
-		m_index = -1;
+		m_index = 0;
 	}
 
 	ModuleIterator(const sl::ArrayRef<HMODULE>& moduleArray);
 
 	explicit operator bool () const {
-		return m_index < m_moduleArray.getCount();
+		return isValid();
+	}
+
+	bool
+	isValid() const {
+		return m_moduleArray && m_index < m_moduleArray->m_count;
 	}
 
 	ModuleIterator&
@@ -34,12 +50,12 @@ public:
 
 	void*
 	getModule() const {
-		return m_index < m_moduleArray.getCount() ? m_moduleArray[m_index] : NULL;
+		return isValid() ? m_moduleArray->getModule(m_index) : NULL;
 	}
 
 	const sl::String&
 	getModuleFileName() const {
-		return !m_moduleFileName.isEmpty() ? m_moduleFileName : prepareModuleFileName();
+		return !m_moduleFileName.isEmpty() || !isValid() ? m_moduleFileName : prepareModuleFileName();
 	}
 
 protected:

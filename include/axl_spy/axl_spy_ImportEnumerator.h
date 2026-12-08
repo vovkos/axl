@@ -251,7 +251,8 @@ protected:
 	sl::StringRef m_sectionName;
 
 	rc::Ptr<ImportEnumeration> m_enumeration;
-	sl::Array<size_t> m_pendingSlotArray; // from BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB
+	size_t m_pendingBindCount; // from BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB
+	size_t m_pendingBindSkip;
 	State m_state;
 	const char* m_p;
 	const char* m_begin;
@@ -305,6 +306,9 @@ protected:
 
 	bool
 	bind();
+
+	void
+	bindPending();
 
 	bool
 	setSlot(size_t slotVmAddr);

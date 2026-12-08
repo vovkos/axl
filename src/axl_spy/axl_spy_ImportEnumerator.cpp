@@ -477,6 +477,8 @@ ImportIterator::setState(
 	m_p = begin;
 	m_segmentIdx = 0;
 	m_segmentOffset = 0;
+	m_pendingBindCount = 0;
+	m_pendingBindSkip = 0;
 }
 
 ImportIterator&
@@ -496,12 +498,9 @@ bool
 ImportIterator::next() {
 	m_slot = NULL;
 
-	while (!m_pendingSlotArray.isEmpty()) {
-		size_t slotVmAddr = m_pendingSlotArray.getBackAndPop();
-		setSlot(slotVmAddr);
-		if (m_slot)
-			return true;
-	}
+	bindPending();
+	if (m_slot)
+		return true;
 
 	do {
 		bool isDone = false;
@@ -578,13 +577,9 @@ ImportIterator::next() {
 			case BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB:
 				m_p = enc::decodeUleb128(&uleb, m_p, m_end);
 				m_p = enc::decodeUleb128(&skip, m_p, m_end);
-				skip += bindOffsetDelta;
-
-				for (uint64_t i = 0; i < uleb; i++) {
-					bind();
-					m_segmentOffset += skip;
-				}
-
+				m_pendingBindCount = (size_t)uleb;
+				m_pendingBindSkip = (size_t)skip + bindOffsetDelta;
+				bindPending();
 				break;
 
 			default:
@@ -640,6 +635,8 @@ ImportIterator::next() {
 
 bool
 ImportIterator::bind() {
+	ASSERT(!m_slot);
+
 	if (m_segmentIdx >= m_enumeration->m_segmentArray.getCount())
 		return false;
 
@@ -648,15 +645,16 @@ ImportIterator::bind() {
 		return false;
 
 	m_segmentName = segment->segname;
+	return setSlot(segment->vmaddr + m_segmentOffset);
+}
 
-	size_t slotVmAddr = segment->vmaddr + m_segmentOffset;
-	if (!m_slot) {
-		setSlot(slotVmAddr);
-		return m_slot != NULL;
+void
+ImportIterator::bindPending() {
+	while (m_pendingBindCount && !m_slot) {
+		m_pendingBindCount--;
+		bind();
+		m_segmentOffset += m_pendingBindSkip;
 	}
-
-	m_pendingSlotArray.append(slotVmAddr);
-	return true;
 }
 
 bool
@@ -760,8 +758,8 @@ enumerateImports(
 		return err::fail("invalid MACH-O file");
 
 	rc::Ptr<ImportEnumeration> enumeration = AXL_RC_NEW(ImportEnumeration);
-	enumeration->m_segmentArray = segmentArray;
-	enumeration->m_dylibNameArray = dylibNameArray;
+	enumeration->m_segmentArray = std::move(segmentArray);
+	enumeration->m_dylibNameArray = std::move(dylibNameArray);
 	enumeration->m_slide = slide;
 	enumeration->m_linkEditSegmentBase = slide + linkEditSegmentCmd->vmaddr - linkEditSegmentCmd->fileoff;
 	enumeration->m_dyldInfoCmd = dyldInfoCmd;
