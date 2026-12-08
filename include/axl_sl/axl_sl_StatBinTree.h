@@ -31,6 +31,7 @@ struct StatEntry: ListLink {
 	typedef Value0 Value;
 	typedef typename std::tuple_element<0, StatValueArgs0>::type StatArg;
 	typedef typename std::tuple_element<1, StatValueArgs0>::type ValueArg;
+	typedef RvRefArgType<Value, ValueArg> RvRefValueArg;
 
 protected:
 	Stat m_selfStat;
@@ -44,6 +45,22 @@ public:
 		m_selfStat(stat),
 		m_fullStat(stat),
 		m_value() {}
+
+	StatEntry(
+		StatArg stat,
+		ValueArg value
+	):
+		m_selfStat(stat),
+		m_fullStat(stat),
+		m_value(value) {}
+
+	StatEntry(
+		StatArg stat,
+		RvRefValueArg value
+	):
+		m_selfStat(stat),
+		m_fullStat(stat),
+		m_value(std::move(value)) {}
 
 	StatArg
 	getSelfStat() const {
@@ -79,6 +96,8 @@ struct StatBinTreeNode: public BinTreeNodeBase<
 > {
 	typedef sl::StatEntry<Stat, Value, StatValueArgs> StatEntry;
 	typedef typename StatEntry::StatArg StatArg;
+	typedef typename StatEntry::ValueArg ValueArg;
+	typedef typename StatEntry::RvRefValueArg RvRefValueArg;
 	typedef sl::BinTreeNodeBase<StatBinTreeNode, StatEntry, StatArg, Balancer> BinTreeNodeBase;
 
 	template <
@@ -91,9 +110,21 @@ struct StatBinTreeNode: public BinTreeNodeBase<
 		StatArg stat,
 		StatBinTreeNode* parent
 	):
-		BinTreeNodeBase(stat, parent)
-	{
-	}
+		BinTreeNodeBase(stat, parent) {}
+
+	StatBinTreeNode(
+		StatArg stat,
+		ValueArg value,
+		StatBinTreeNode* parent
+	):
+		BinTreeNodeBase(stat, value, parent) {}
+
+	StatBinTreeNode(
+		StatArg stat,
+		RvRefValueArg value,
+		StatBinTreeNode* parent
+	):
+		BinTreeNodeBase(stat, std::move(value), parent) {}
 
 	void
 	addStat(StatArg delta) {
@@ -159,6 +190,7 @@ public:
 	typedef typename Node::Value Value;
 	typedef typename Node::StatArg StatArg;
 	typedef typename Node::ValueArg ValueArg;
+	typedef typename Node::RvRefValueArg RvRefValueArg;
 	typedef sl::BinTreeBase<StatBinTree, Node, Balancer> BinTreeBase;
 	typedef sl::Iterator<Node> Iterator;
 	typedef sl::ConstIterator<Node> ConstIterator;
@@ -278,9 +310,15 @@ public:
 		StatArg stat,
 		ValueArg value
 	) {
-		Iterator it = insertHead(stat);
-		it->m_value = value;
-		return it;
+		return insertHeadImpl<ValueArg>(stat, value);
+	}
+
+	Iterator
+	insertHead(
+		StatArg stat,
+		RvRefValueArg value
+	) {
+		return insertHeadImpl<RvRefValueArg>(stat, std::move(value));
 	}
 
 	Iterator
@@ -295,9 +333,15 @@ public:
 		StatArg stat,
 		ValueArg value
 	) {
-		Iterator it = insertTail(stat);
-		it->m_value = value;
-		return it;
+		return insertTailImpl<ValueArg>(stat, value);
+	}
+
+	Iterator
+	insertTail(
+		StatArg stat,
+		RvRefValueArg value
+	) {
+		return insertTailImpl<RvRefValueArg>(stat, std::move(value));
 	}
 
 	Iterator
@@ -320,9 +364,16 @@ public:
 		ValueArg value,
 		ConstIterator beforeIt
 	) {
-		Iterator it = insertBefore(stat, beforeIt);
-		it->m_value = value;
-		return it;
+		return insertBeforeImpl<ValueArg>(stat, value, beforeIt);
+	}
+
+	Iterator
+	insertBefore(
+		StatArg stat,
+		RvRefValueArg value,
+		ConstIterator beforeIt
+	) {
+		return insertBeforeImpl<RvRefValueArg>(stat, std::move(value), beforeIt);
 	}
 
 	Iterator
@@ -345,9 +396,16 @@ public:
 		ValueArg value,
 		ConstIterator afterIt
 	) {
-		Iterator it = insertAfter(stat, afterIt);
-		it->m_value = value;
-		return it;
+		return insertAfterImpl<ValueArg>(stat, value, afterIt);
+	}
+
+	Iterator
+	insertAfter(
+		StatArg stat,
+		RvRefValueArg value,
+		ConstIterator afterIt
+	) {
+		return insertAfterImpl<RvRefValueArg>(stat, std::move(value), afterIt);
 	}
 
 #ifdef _AXL_DEBUG
@@ -412,11 +470,78 @@ protected:
 		return it && offset == Stat2(it->m_selfStat) ? it : Iterator();
 	}
 
+	template <typename V>
+	Iterator
+	insertHeadImpl(
+		StatArg stat,
+		NonDeducedType<V> value
+	) {
+		return !this->m_root ?
+			insertRoot<V>(stat, std::forward<V>(value)) :
+			insertLeft<V>(stat, std::forward<V>(value), this->findLeftmostChild(this->m_root));
+	}
+
+	template <typename V>
+	Iterator
+	insertTailImpl(
+		StatArg stat,
+		NonDeducedType<V> value
+	) {
+		return !this->m_root ?
+			insertRoot<V>(stat, std::forward<V>(value)) :
+			insertRight<V>(stat, std::forward<V>(value), this->findRightmostChild(this->m_root));
+	}
+
+	template <typename V>
+	Iterator
+	insertBeforeImpl(
+		StatArg stat,
+		NonDeducedType<V> value,
+		ConstIterator beforeIt
+	) {
+		if (!beforeIt)
+			return insertTailImpl<V>(stat, std::forward<V>(value));
+
+		Node* p = (Node*)*beforeIt;
+		return !p->m_left ?
+			insertLeft<V>(stat, std::forward<V>(value), p) :
+			insertRight<V>(stat, std::forward<V>(value), this->findRightmostChild(p->m_left));
+	}
+
+	template <typename V>
+	Iterator
+	insertAfterImpl(
+		StatArg stat,
+		NonDeducedType<V> value,
+		ConstIterator afterIt
+	) {
+		if (!afterIt)
+			return insertHeadImpl<V>(stat, std::forward<V>(value));
+
+		Node* p = (Node*)*afterIt;
+		return !p->m_right ?
+			insertRight<V>(stat, std::forward<V>(value), p) :
+			insertLeft<V>(stat, std::forward<V>(value), this->findLeftmostChild(p->m_right));
+	}
+
 	Iterator
 	insertRoot(StatArg stat) {
 		ASSERT(!this->m_root);
 
 		Node* node = new Node(stat, NULL);
+		this->m_root = node;
+		return this->m_nodeList.insertTail(node); // the root skips onInsert
+	}
+
+	template <typename V>
+	Iterator
+	insertRoot(
+		StatArg stat,
+		NonDeducedType<V> value
+	) {
+		ASSERT(!this->m_root);
+
+		Node* node = new Node(stat, std::forward<V>(value), NULL);
 		this->m_root = node;
 		return this->m_nodeList.insertTail(node); // the root skips onInsert
 	}
@@ -435,6 +560,22 @@ protected:
 		return this->m_nodeList.insertBefore(node, parent);
 	}
 
+	template <typename V>
+	Iterator
+	insertLeft(
+		StatArg stat,
+		NonDeducedType<V> value,
+		Node* parent
+	) {
+		ASSERT(!parent->m_left);
+
+		Node* node = new Node(stat, std::forward<V>(value), parent);
+		parent->m_left = node;
+		addStat(node);
+		Balancer::onInsert(this, node);
+		return this->m_nodeList.insertBefore(node, parent);
+	}
+
 	Iterator
 	insertRight(
 		StatArg stat,
@@ -443,6 +584,22 @@ protected:
 		ASSERT(!parent->m_right);
 
 		Node* node = new Node(stat, parent);
+		parent->m_right = node;
+		addStat(node);
+		Balancer::onInsert(this, node);
+		return this->m_nodeList.insertAfter(node, parent);
+	}
+
+	template <typename V>
+	Iterator
+	insertRight(
+		StatArg stat,
+		NonDeducedType<V> value,
+		Node* parent
+	) {
+		ASSERT(!parent->m_right);
+
+		Node* node = new Node(stat, std::forward<V>(value), parent);
 		parent->m_right = node;
 		addStat(node);
 		Balancer::onInsert(this, node);

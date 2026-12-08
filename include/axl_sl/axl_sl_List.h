@@ -154,7 +154,6 @@ public:
 
 		this->m_tail = p;
 		this->m_count++;
-
 		return p;
 	}
 
@@ -180,7 +179,6 @@ public:
 			this->m_head = p;
 
 		this->m_count++;
-
 		return Iterator::fromLink(link);
 	}
 

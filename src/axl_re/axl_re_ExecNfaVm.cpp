@@ -135,7 +135,7 @@ ExecNfaVmBase::advanceNonConsumingThreads(uint32_t anchors) {
 				if (!m_matchState || state->m_id <= m_matchState->m_id) {
 					m_matchState = state;
 					m_matchPos.m_endOffset = m_offset;
-					m_capturePosArray = thread->m_capturePosArray;
+					m_capturePosArray = std::move(thread->m_capturePosArray);
 				}
 
 				delete thread;

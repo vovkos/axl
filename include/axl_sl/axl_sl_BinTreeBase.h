@@ -54,6 +54,28 @@ protected:
 		m_left = NULL;
 		m_right = NULL;
 	}
+
+	BinTreeNodeBase(
+		BaseInit baseInit,
+		typename Base::ValueArg value,
+		T* parent
+	):
+		Base(baseInit, value) {
+		m_parent = parent;
+		m_left = NULL;
+		m_right = NULL;
+	}
+
+	BinTreeNodeBase(
+		BaseInit baseInit,
+		typename Base::RvRefValueArg value,
+		T* parent
+	):
+		Base(baseInit, std::move(value)) {
+		m_parent = parent;
+		m_left = NULL;
+		m_right = NULL;
+	}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .

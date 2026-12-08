@@ -68,6 +68,24 @@ public:
 		MapEntry<Key, Value, KeyValueArgs>(key) {
 		m_bucket = bucket;
 	}
+
+	HashTableEntry(
+		typename HashTableEntry::KeyArg key,
+		typename HashTableEntry::ValueArg value,
+		Bucket* bucket
+	):
+		MapEntry<Key, Value, KeyValueArgs>(key, value) {
+		m_bucket = bucket;
+	}
+
+	HashTableEntry(
+		typename HashTableEntry::KeyArg key,
+		typename HashTableEntry::RvRefValueArg value,
+		Bucket* bucket
+	):
+		MapEntry<Key, Value, KeyValueArgs>(key, std::move(value)) {
+		m_bucket = bucket;
+	}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
@@ -104,6 +122,7 @@ public:
 	typedef HashTableEntry<Key0, Value0, KeyValueArgs> Entry;
 	typedef typename Entry::KeyArg KeyArg;
 	typedef typename Entry::ValueArg ValueArg;
+	typedef typename Entry::RvRefValueArg RvRefValueArg;
 	typedef typename Entry::Bucket Bucket;
 	typedef sl::Iterator<Entry> Iterator;
 	typedef sl::ConstIterator<Entry> ConstIterator;
@@ -111,6 +130,20 @@ public:
 	enum Def {
 		Def_InitialBucketCount = 32,
 		Def_ResizeThreshold    = 75,
+	};
+
+protected:
+	struct PreVisitResult {
+		Bucket* m_bucket;
+		Iterator m_iterator;
+
+		PreVisitResult(
+			Bucket* bucket,
+			const Iterator& iterator = Iterator()
+		) {
+			m_bucket = bucket;
+			m_iterator = iterator;
+		}
 	};
 
 protected:
@@ -132,12 +165,12 @@ public:
 
 	const Value&
 	operator [] (KeyArg key) const {
-		return this->find(key)->m_value;
+		return find(key)->m_value;
 	}
 
 	Value&
 	operator [] (KeyArg key) {
-		return this->visit(key)->m_value;
+		return visit(key)->m_value;
 	}
 
 	void
@@ -216,24 +249,20 @@ public:
 		m_resizeThreshold = resizeThreshold;
 	}
 
-	ConstIterator
-	find(KeyArg key) const {
+	Iterator
+	find(KeyArg key) {
 		size_t bucketCount = m_table.getCount();
 		if (!bucketCount)
 			return NULL;
 
 		ASSERT(isPowerOf2(bucketCount));
-		typename Bucket::ConstIterator it = m_table[m_hash(key) & (bucketCount - 1)].getHead();
-		for (; it; it++)
-			if (m_eq(key, it->m_key))
-				return it;
-
-		return NULL;
+		const Bucket* bucket = &m_table[m_hash(key) & (bucketCount - 1)];
+		return findInBucket(const_cast<Bucket*>(bucket), key);
 	}
 
-	Iterator
-	find(KeyArg key) {
-		return (Entry*)((const HashTable*)this)->find(key).p();
+	ConstIterator
+	find(KeyArg key) const {
+		return const_cast<HashTable*>(this)->find(key);
 	}
 
 	Value
@@ -241,36 +270,13 @@ public:
 		KeyArg key,
 		ValueArg undefinedValue
 	) const {
-		ConstIterator it = this->find(key);
+		ConstIterator it = find(key);
 		return it ? it->m_value : undefinedValue;
 	}
 
 	Iterator
 	visit(KeyArg key) {
-		size_t bucketCount = m_table.getCount();
-		if (!bucketCount) {
-			bucketCount = Def_InitialBucketCount;
-			bool result = m_table.setCount(bucketCount);
-			if (!result)
-				return NULL;
-		} else if ((uint64_t)(getCount() + 1) * 100 > (uint64_t)bucketCount * m_resizeThreshold) {
-			bucketCount *= 2;
-			bool result = setBucketCount(bucketCount);
-			if (!result)
-				return NULL;
-		}
-
-		ASSERT(isPowerOf2(bucketCount));
-		Bucket* bucket = &m_table.rwi()[m_hash(key) & (bucketCount - 1)];
-		typename Bucket::Iterator it = bucket->getHead();
-		for (; it; it++)
-			if (m_eq(key, it->m_key))
-				return it;
-
-		Entry* entry = new Entry(key, bucket);
-		m_list.insertTail(entry);
-		bucket->insertTail(entry);
-		return entry;
+		return visitImpl(key);
 	}
 
 	Iterator
@@ -278,9 +284,15 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		Iterator it = this->visit(key);
-		it->m_value = value;
-		return it;
+		return visitImpl<ValueArg>(key, value);
+	}
+
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg>(key, std::move(value));
 	}
 
 	Iterator
@@ -289,13 +301,16 @@ public:
 		ValueArg value,
 		bool* isNew
 	) {
-		ASSERT(isNew);
+		return addExImpl<ValueArg>(key, value, isNew);
+	}
 
-		size_t prevCount = this->getCount();
-		Iterator it = this->visit(key);
-		it->m_value = value;
-		*isNew = this->getCount() > prevCount;
-		return it;
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value,
+		bool* isNew
+	) {
+		return addExImpl<RvRefValueArg>(key, std::move(value), isNew);
 	}
 
 	Iterator
@@ -303,13 +318,15 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		size_t prevCount = this->getCount();
-		Iterator it = this->visit(key);
-		if (this->getCount() == prevCount)
-			return NULL;
+		return visitImpl<ValueArg, false>(key, value);
+	}
 
-		it->m_value = value;
-		return it;
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg, false>(key, std::move(value));
 	}
 
 	void
@@ -348,6 +365,96 @@ public:
 	bool
 	sortByValue(Compare compare) {
 		return m_list.sort(CompareMapEntryValue<Key, Value, Compare>(compare));
+	}
+
+protected:
+	Iterator
+	findInBucket(
+		Bucket* bucket,
+		KeyArg key
+	) {
+		for (typename Bucket::Iterator it = bucket->getHead(); it; it++)
+			if (m_eq(key, it->m_key))
+				return it;
+
+		return NULL;
+	}
+
+	PreVisitResult
+	preVisit(KeyArg key) {
+		size_t bucketCount = m_table.getCount();
+		if (!bucketCount) {
+			bucketCount = Def_InitialBucketCount;
+			bool result = m_table.setCount(bucketCount);
+			if (!result)
+				return PreVisitResult(NULL);
+		} else if ((uint64_t)(getCount() + 1) * 100 > (uint64_t)bucketCount * m_resizeThreshold) {
+			bucketCount *= 2;
+			bool result = setBucketCount(bucketCount);
+			if (!result)
+				return PreVisitResult(NULL);
+		}
+
+		ASSERT(isPowerOf2(bucketCount));
+		Bucket* bucket = &m_table.rwi()[m_hash(key) & (bucketCount - 1)];
+		return PreVisitResult(bucket, findInBucket(bucket, key));
+	}
+
+	Iterator
+	addEntry(
+		Bucket* bucket,
+		Entry* entry
+	) {
+		m_list.insertTail(entry);
+		bucket->insertTail(entry);
+		return entry;
+	}
+
+	Iterator
+	visitImpl(KeyArg key) {
+		PreVisitResult result = preVisit(key);
+		return
+			!result.m_bucket ? NULL :
+			result.m_iterator ? result.m_iterator :
+			addEntry(result.m_bucket, new Entry(key, result.m_bucket));
+	}
+
+	template <
+		typename V,
+		bool canOverwrite = true
+	>
+	Iterator
+	visitImpl(
+		KeyArg key,
+		NonDeducedType<V> value
+	) {
+		PreVisitResult result = preVisit(key);
+		if (!result.m_bucket)
+			return NULL;
+		else if (!result.m_iterator) {
+			Entry* entry = new Entry(key, std::forward<V>(value), result.m_bucket);
+			return addEntry(result.m_bucket, entry);
+		} else if (!canOverwrite)
+			return NULL;
+		else {
+			result.m_iterator->m_value = std::forward<V>(value);
+			return result.m_iterator;
+		}
+	}
+
+	template <typename V>
+	Iterator
+	addExImpl(
+		KeyArg key,
+		NonDeducedType<V> value,
+		bool* isNew
+	) {
+		ASSERT(isNew);
+
+		size_t prevCount = getCount();
+		Iterator it = visitImpl<V>(key, std::forward<V>(value));
+		*isNew = getCount() > prevCount;
+		return it;
 	}
 };
 

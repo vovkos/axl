@@ -35,6 +35,8 @@ struct BinTreeNode : public BinTreeNodeBase<
 > {
 	typedef sl::MapEntry<Key, Value, KeyValueArgs> MapEntry;
 	typedef typename MapEntry::KeyArg KeyArg;
+	typedef typename MapEntry::ValueArg ValueArg;
+	typedef typename MapEntry::RvRefValueArg RvRefValueArg;
 	typedef sl::BinTreeNodeBase<BinTreeNode, MapEntry, KeyArg, Balancer> BinTreeNodeBase;
 
 	template <
@@ -45,12 +47,24 @@ struct BinTreeNode : public BinTreeNodeBase<
 	friend class BinTree;
 
 	BinTreeNode(
-		typename MapEntry::KeyArg key,
+		KeyArg key,
 		BinTreeNode* parent
 	):
-		BinTreeNodeBase(key, parent)
-	{
-	}
+		BinTreeNodeBase(key, parent) {}
+
+	BinTreeNode(
+		KeyArg key,
+		ValueArg value,
+		BinTreeNode* parent
+	):
+		BinTreeNodeBase(key, value, parent) {}
+
+	BinTreeNode(
+		KeyArg key,
+		RvRefValueArg value,
+		BinTreeNode* parent
+	):
+		BinTreeNodeBase(key, std::move(value), parent) {}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
@@ -71,8 +85,26 @@ public:
 	typedef typename Node::Value Value;
 	typedef typename Node::KeyArg KeyArg;
 	typedef typename Node::ValueArg ValueArg;
+	typedef typename Node::RvRefValueArg RvRefValueArg;
 	typedef sl::Iterator<Node> Iterator;
 	typedef sl::ConstIterator<Node> ConstIterator;
+
+protected:
+	struct PreVisitResult {
+		Node* m_parent; // NULL if the tree is empty
+		Iterator m_iterator;
+		bool m_isLeft;
+
+		PreVisitResult(
+			Node* parent,
+			bool isLeft = false,
+			const Iterator& iterator = Iterator()
+		) {
+			m_parent = parent;
+			m_iterator = iterator;
+			m_isLeft = isLeft;
+		}
+	};
 
 protected:
 	Cmp m_cmp;
@@ -156,38 +188,7 @@ public:
 
 	Iterator
 	visit(KeyArg key) {
-		Node* node = this->m_root;
-		if (!node) {
-			node = new Node(key, NULL);
-			this->m_root = node;
-			return this->m_nodeList.insertTail(node);
-		}
-
-		Node* child;
-		for (;;)
-			if (m_cmp(key, node->m_key)) {
-				if (node->m_left)
-					node = node->m_left;
-				else {
-					child = new Node(key, node);
-					node->m_left = child;
-					this->m_nodeList.insertBefore(child, node);
-					break;
-				}
-			} else if (m_cmp(node->m_key, key)) {
-				if (node->m_right)
-					node = node->m_right;
-				else {
-					child = new Node(key, node);
-					node->m_right = child;
-					this->m_nodeList.insertAfter(child, node);
-					break;
-				}
-			} else
-				return node;
-
-		Balancer::onInsert(this, child);
-		return child;
+		return visitImpl(key);
 	}
 
 	Iterator
@@ -195,9 +196,15 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		Iterator it = visit(key);
-		it->m_value = value;
-		return it;
+		return visitImpl<ValueArg>(key, value);
+	}
+
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg>(key, std::move(value));
 	}
 
 	Iterator
@@ -206,13 +213,16 @@ public:
 		ValueArg value,
 		bool* isNew
 	) {
-		ASSERT(isNew);
+		return addExImpl<ValueArg>(key, value, isNew);
+	}
 
-		size_t prevCount = this->getCount();
-		Iterator it = visit(key);
-		it->m_value = value;
-		*isNew = this->getCount() > prevCount;
-		return it;
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value,
+		bool* isNew
+	) {
+		return addExImpl<RvRefValueArg>(key, std::move(value), isNew);
 	}
 
 	Iterator
@@ -220,13 +230,15 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		size_t prevCount = this->getCount();
-		Iterator it = visit(key);
-		if (this->getCount() == prevCount)
-			return NULL;
+		return visitImpl<ValueArg, false>(key, value);
+	}
 
-		it->m_value = value;
-		return it;
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg, false>(key, std::move(value));
 	}
 
 	bool
@@ -254,6 +266,94 @@ public:
 #endif
 
 protected:
+	PreVisitResult
+	preVisit(KeyArg key) {
+		Node* node = this->m_root;
+		if (!node)
+			return PreVisitResult(NULL);
+
+		for (;;)
+			if (m_cmp(key, node->m_key)) {
+				if (!node->m_left)
+					return PreVisitResult(node, true);
+
+				node = node->m_left;
+			} else if (m_cmp(node->m_key, key)) {
+				if (!node->m_right)
+					return PreVisitResult(node, false);
+
+				node = node->m_right;
+			} else
+				return PreVisitResult(NULL, false, node);
+	}
+
+	Iterator
+	addEntry(
+		const PreVisitResult& result,
+		Node* node
+	) {
+		Node* parent = result.m_parent;
+		if (!parent) {
+			this->m_root = node;
+			return this->m_nodeList.insertTail(node);
+		}
+
+		if (result.m_isLeft) {
+			parent->m_left = node;
+			this->m_nodeList.insertBefore(node, parent);
+		} else {
+			parent->m_right = node;
+			this->m_nodeList.insertAfter(node, parent);
+		}
+
+		Balancer::onInsert(this, node);
+		return node;
+	}
+
+	Iterator
+	visitImpl(KeyArg key) {
+		PreVisitResult result = preVisit(key);
+		return result.m_iterator ?
+			result.m_iterator :
+			addEntry(result, new Node(key, result.m_parent));
+	}
+
+	template <
+		typename V,
+		bool canOverwrite = true
+	>
+	Iterator
+	visitImpl(
+		KeyArg key,
+		NonDeducedType<V> value
+	) {
+		PreVisitResult result = preVisit(key);
+		if (!result.m_iterator) {
+			Node* node = new Node(key, std::forward<V>(value), result.m_parent);
+			return addEntry(result, node);
+		} else if (!canOverwrite)
+			return NULL;
+		else {
+			result.m_iterator->m_value = std::forward<V>(value);
+			return result.m_iterator;
+		}
+	}
+
+	template <typename V>
+	Iterator
+	addExImpl(
+		KeyArg key,
+		NonDeducedType<V> value,
+		bool* isNew
+	) {
+		ASSERT(isNew);
+
+		size_t prevCount = this->getCount();
+		Iterator it = visitImpl<V>(key, std::forward<V>(value));
+		*isNew = this->getCount() > prevCount;
+		return it;
+	}
+
 	Node*
 	findLeNode(KeyArg key) {
 		Node* leNode = NULL;

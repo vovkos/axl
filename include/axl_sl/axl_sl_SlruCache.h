@@ -46,6 +46,7 @@ public:
 	typedef Value0 Value;
 	typedef typename std::tuple_element<0, KeyValueArgs>::type KeyArg;
 	typedef typename std::tuple_element<1, KeyValueArgs>::type ValueArg;
+	typedef RvRefArgType<Value, ValueArg> RvRefValueArg;
 	typedef sl::MapEntry<Key, SlruCacheEntry, std::tuple<KeyArg, const SlruCacheEntry&> > MapEntry;
 
 	class GetMapLink {
@@ -128,6 +129,7 @@ public:
 	typedef SlruCacheEntry<Key, Value, KeyValueArgs> Entry;
 	typedef typename Entry::KeyArg KeyArg;
 	typedef typename Entry::ValueArg ValueArg;
+	typedef typename Entry::RvRefValueArg RvRefValueArg;
 	typedef Map0<Key, Entry, std::tuple<KeyArg, const Entry&> > Map;
 	typedef SlruCacheIterator<Key, Value, KeyValueArgs> Iterator;
 	typedef ConstSlruCacheIterator<Key, Value, KeyValueArgs> ConstIterator;
@@ -165,12 +167,12 @@ public:
 
 	const Value&
 	operator [] (KeyArg key) const {
-		return this->find(key)->m_value;
+		return find(key)->m_value;
 	}
 
 	Value&
 	operator [] (KeyArg key) {
-		return this->visit(key)->m_value;
+		return visit(key)->m_value;
 	}
 
 	void
@@ -264,7 +266,7 @@ public:
 		KeyArg key,
 		ValueArg undefinedValue
 	) const {
-		ConstIterator it = this->find(key);
+		ConstIterator it = find(key);
 		return it ? it->m_value : undefinedValue;
 	}
 
@@ -303,8 +305,18 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		Iterator it = this->visit(key);
+		Iterator it = visit(key);
 		it->m_value = value;
+		return it;
+	}
+
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		Iterator it = visit(key);
+		it->m_value = std::move(value);
 		return it;
 	}
 

@@ -29,9 +29,11 @@ public:
 public:
 	BoxListEntry() {}
 
-	BoxListEntry(const T& value) {
-		m_value = value;
-	}
+	BoxListEntry(const T& value):
+		m_value(value) {}
+
+	BoxListEntry(T&& value):
+		m_value(std::move(value)) {}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
@@ -171,6 +173,7 @@ public:
 
 	typedef typename BaseType::Entry Entry;
 	typedef typename BaseType::Iterator Iterator;
+	typedef RvRefArgType<T, ValueArg> RvRefValueArg;
 
 public:
 	template <typename L>
@@ -185,7 +188,7 @@ public:
 
 	T
 	remove(Iterator it) {
-		T value = *it;
+		T value = std::move(*it);
 		BaseType::erase(it);
 		return value;
 	}
@@ -202,15 +205,25 @@ public:
 
 	Iterator
 	insertHead(ValueArg value) {
-		Entry* entry = new Entry;
-		entry->m_value = value;
+		Entry* entry = new Entry(value);
+		return insertHeadEntry(entry);
+	}
+
+	Iterator
+	insertHead(RvRefValueArg value) {
+		Entry* entry = new Entry(std::move(value));
 		return insertHeadEntry(entry);
 	}
 
 	Iterator
 	insertTail(ValueArg value) {
-		Entry* entry = new Entry;
-		entry->m_value = value;
+		Entry* entry = new Entry(value);
+		return insertTailEntry(entry);
+	}
+
+	Iterator
+	insertTail(RvRefValueArg value) {
+		Entry* entry = new Entry(std::move(value));
 		return insertTailEntry(entry);
 	}
 
@@ -219,8 +232,16 @@ public:
 		ValueArg value,
 		Iterator before
 	) {
-		Entry* entry = new Entry;
-		entry->m_value = value;
+		Entry* entry = new Entry(value);
+		return insertBeforeEntry(entry, before);
+	}
+
+	Iterator
+	insertBefore(
+		RvRefValueArg value,
+		Iterator before
+	) {
+		Entry* entry = new Entry(std::move(value));
 		return insertBeforeEntry(entry, before);
 	}
 
@@ -229,8 +250,16 @@ public:
 		ValueArg value,
 		Iterator after
 	) {
-		Entry* entry = new Entry;
-		entry->m_value = value;
+		Entry* entry = new Entry(value);
+		return insertAfterEntry(entry, after);
+	}
+
+	Iterator
+	insertAfter(
+		RvRefValueArg value,
+		Iterator after
+	) {
+		Entry* entry = new Entry(std::move(value));
 		return insertAfterEntry(entry, after);
 	}
 

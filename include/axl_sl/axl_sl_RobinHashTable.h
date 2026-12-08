@@ -68,6 +68,7 @@ public:
 	typedef MapEntry<Key, Value, KeyValueArgs> Entry;
 	typedef typename Entry::KeyArg KeyArg;
 	typedef typename Entry::ValueArg ValueArg;
+	typedef typename Entry::RvRefValueArg RvRefValueArg;
 	typedef sl::Iterator<Entry> Iterator;
 	typedef sl::ConstIterator<Entry> ConstIterator;
 
@@ -75,6 +76,22 @@ protected:
 	struct Slot {
 		Key m_key;
 		Entry* m_entry;
+	};
+
+	struct PreVisitResult {
+		size_t m_slotIdx; // -1 on failure
+		uint_t m_psl;
+		Iterator m_iterator;
+
+		PreVisitResult(
+			size_t slotIdx,
+			uint_t psl = 0,
+			const Iterator& iterator = Iterator()
+		) {
+			m_slotIdx = slotIdx;
+			m_psl = psl;
+			m_iterator = iterator;
+		}
 	};
 
 	List<Entry> m_list;
@@ -96,12 +113,12 @@ public:
 
 	const Value&
 	operator [] (KeyArg key) const {
-		return this->find(key)->m_value;
+		return find(key)->m_value;
 	}
 
 	Value&
 	operator [] (KeyArg key) {
-		return this->visit(key)->m_value;
+		return visit(key)->m_value;
 	}
 
 	void
@@ -165,7 +182,7 @@ public:
 
 		Iterator it = m_list.getHead();
 		for (; it; it++)
-			addEntry(it.p());
+			rehashEntry(it.p());
 
 		return true;
 	}
@@ -193,60 +210,7 @@ public:
 
 	Iterator
 	visit(KeyArg key) {
-		size_t capacity = m_ctrlArray.getCount();
-		if ((getCount() + 1) * 100 > capacity * m_resizeThreshold) {
-			capacity = capacity ? capacity * 2 : Def_InitialCapacity;
-			bool result = setCapacity(capacity);
-			if (!result)
-				return NULL;
-		}
-
-		ASSERT(!m_ctrlArray.isEmpty());
-		typename sl::Array<Slot>::Rwi slotRwi = m_slotArray;
-		typename sl::Array<uint8_t>::Rwi ctrlRwi = m_ctrlArray;
-		size_t mask = capacity - 1;
-		size_t i = m_hash(key) & mask;
-		uint_t psl = 1;
-		Slot slot;
-		Entry* entry = NULL;
-
-		for (;;) {
-			uint8_t ctrl = ctrlRwi[i];
-			if (!ctrl) {
-				if (!entry) {
-					slot.m_key = key;
-					slot.m_entry = entry = new Entry(key);
-					m_list.insertTail(entry);
-				}
-
-				slotRwi[i] = slot;
-				ctrlRwi[i] = psl;
-				return entry;
-			}
-
-			ASSERT(slotRwi[i].m_entry);
-			if (!entry && m_eq(slotRwi[i].m_key, key))
-				return slotRwi[i].m_entry;
-
-			if (ctrl < psl) {
-				if (!entry) {
-					slot.m_key = key;
-					slot.m_entry = entry = new Entry(key);
-					m_list.insertTail(entry);
-				}
-
-				ctrlRwi[i] = psl;
-				psl = ctrl;
-				Slot swapSlot = slotRwi[i];
-				slotRwi[i] = slot;
-				slot = swapSlot;
-			}
-
-			i = (i + 1) & mask;
-			psl = (psl + 1) - (((psl + 1) & 0x100) >> 8); // increment with saturation
-		}
-
-		return entry;
+		return visitImpl(key);
 	}
 
 	Iterator
@@ -254,9 +218,31 @@ public:
 		KeyArg key,
 		ValueArg value
 	) {
-		Iterator it = visit(key);
-		it->m_value = value;
-		return it;
+		return visitImpl<ValueArg>(key, value);
+	}
+
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg>(key, std::move(value));
+	}
+
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		ValueArg value
+	) {
+		return visitImpl<ValueArg, false>(key, value);
+	}
+
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg, false>(key, std::move(value));
 	}
 
 	void
@@ -281,6 +267,81 @@ public:
 	}
 
 protected:
+	PreVisitResult
+	preVisit(KeyArg key) {
+		size_t capacity = m_ctrlArray.getCount();
+		if ((getCount() + 1) * 100 > capacity * m_resizeThreshold) {
+			capacity = capacity ? capacity * 2 : Def_InitialCapacity;
+			bool result = setCapacity(capacity);
+			if (!result)
+				return PreVisitResult(-1);
+		}
+
+		ASSERT(!m_ctrlArray.isEmpty());
+		size_t mask = capacity - 1;
+		size_t i = m_hash(key) & mask;
+		uint_t psl = 1;
+
+		for (;;) {
+			uint8_t ctrl = m_ctrlArray[i];
+			if (!ctrl)
+				return PreVisitResult(i, psl);
+
+			const Slot& slot = m_slotArray[i];
+			ASSERT(slot.m_entry);
+			if (m_eq(slot.m_key, key))
+				return PreVisitResult(i, psl, slot.m_entry);
+
+			if (ctrl < psl) // robin hood: the key can't be further down the chain
+				return PreVisitResult(i, psl);
+
+			i = (i + 1) & mask;
+			psl = (psl + 1) - (((psl + 1) & 0x100) >> 8); // increment with saturation
+		}
+	}
+
+	Iterator
+	addEntry(
+		const PreVisitResult& result,
+		Entry* entry
+	) {
+		m_list.insertTail(entry);
+		insertSlot(result.m_slotIdx, result.m_psl, entry);
+		return entry;
+	}
+
+	Iterator
+	visitImpl(KeyArg key) {
+		PreVisitResult result = preVisit(key);
+		return
+			result.m_slotIdx == -1 ? NULL :
+			result.m_iterator ? result.m_iterator :
+			addEntry(result, new Entry(key));
+	}
+
+	template <
+		typename V,
+		bool canOverwrite = true
+	>
+	Iterator
+	visitImpl(
+		KeyArg key,
+		NonDeducedType<V> value
+	) {
+		PreVisitResult result = preVisit(key);
+		if (result.m_slotIdx == -1)
+			return NULL;
+		else if (!result.m_iterator) {
+			Entry* entry = new Entry(key, std::forward<V>(value));
+			return addEntry(result, entry);
+		} else if (!canOverwrite)
+			return NULL;
+		else {
+			result.m_iterator->m_value = std::forward<V>(value);
+			return result.m_iterator;
+		}
+	}
+
 	size_t
 	findSlot(KeyArg key) const {
 		if (m_list.isEmpty())
@@ -305,19 +366,27 @@ protected:
 	}
 
 	void
-	addEntry(Entry* entry) {
+	rehashEntry(Entry* entry) {
 		ASSERT(!m_ctrlArray.isEmpty());
+		size_t mask = m_ctrlArray.getCount() - 1;
+		insertSlot(m_hash(entry->getKey()) & mask, 1, entry);
+	}
+
+	void
+	insertSlot(
+		size_t i,
+		uint_t psl,
+		Entry* entry
+	) {
 		typename sl::Array<Slot>::Rwi slotRwi = m_slotArray;
 		typename sl::Array<uint8_t>::Rwi ctrlRwi = m_ctrlArray;
 		size_t mask = m_ctrlArray.getCount() - 1;
-		size_t i = m_hash(entry->getKey()) & mask;
-		uint_t psl = 1;
 		Slot slot = { entry->getKey(), entry };
 
 		for (;;) {
 			uint8_t ctrl = ctrlRwi[i];
 			if (!ctrl) {
-				slotRwi[i] = slot;
+				slotRwi[i] = std::move(slot);
 				ctrlRwi[i] = psl;
 				return;
 			}
@@ -325,9 +394,7 @@ protected:
 			if (ctrl < psl) {
 				ctrlRwi[i] = psl;
 				psl = ctrl;
-				Slot swapSlot = slotRwi[i];
-				slotRwi[i] = slot;
-				slot = swapSlot;
+				std::swap(slotRwi[i], slot);
 			}
 
 			i = (i + 1) & mask;

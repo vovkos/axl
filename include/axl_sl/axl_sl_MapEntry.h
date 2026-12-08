@@ -31,6 +31,7 @@ struct MapEntry: ListLink {
 	typedef Value0 Value;
 	typedef typename std::tuple_element<0, KeyValueArgs>::type KeyArg;
 	typedef typename std::tuple_element<1, KeyValueArgs>::type ValueArg;
+	typedef RvRefArgType<Value, ValueArg> RvRefValueArg;
 
 protected:
 	Key m_key;
@@ -42,6 +43,20 @@ public:
 	MapEntry(KeyArg key):
 		m_key(key),
 		m_value() {} // ensure default initialization
+
+	MapEntry(
+		KeyArg key,
+		ValueArg value
+	):
+		m_key(key),
+		m_value(value) {}
+
+	MapEntry(
+		KeyArg key,
+		RvRefValueArg value
+	):
+		m_key(key),
+		m_value(std::move(value)) {}
 
 	KeyArg
 	getKey() const {

@@ -43,6 +43,7 @@ class HandleTableBase: public HashTable<
 public:
 	using KeyArg = typename HandleTableBase::KeyArg;
 	using ValueArg = typename HandleTableBase::ValueArg;
+	using RvRefValueArg = typename HandleTableBase::RvRefValueArg;
 	using Iterator = typename HandleTableBase::Iterator;
 
 protected:
@@ -65,10 +66,31 @@ public:
 	}
 
 	KeyArg
+	add(RvRefValueArg value) {
+		return add(m_seed, std::move(value));
+	}
+
+	KeyArg
 	add(
 		KeyArg key,
 		ValueArg value
 	) {
+		key = findFreeKey(key);
+		return this->template visitImpl<ValueArg>(key, value)->getKey();
+	}
+
+	KeyArg
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		key = findFreeKey(key);
+		return this->template visitImpl<RvRefValueArg>(key, std::move(value))->getKey();
+	}
+
+protected:
+	Key
+	findFreeKey(KeyArg key) {
 		for (;;) {
 			if (!key)
 				key = 1; // never 0
@@ -80,8 +102,6 @@ public:
 		}
 
 		ASSERT(key);
-		Iterator it = this->visit(key);
-		it->m_value = value;
 		m_seed = key + 1;
 		return key;
 	}

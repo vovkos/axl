@@ -18,6 +18,8 @@
 namespace axl {
 namespace sl {
 
+struct DisabledType; // never defined (used to disable template instantiations)
+
 //..............................................................................
 
 template <typename T>
@@ -30,6 +32,34 @@ using ArgType = typename ArgTypeSelector<T>::Type;
 
 template <typename... Ts>
 using ArgTypes = std::tuple<ArgType<Ts>...>;
+
+// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+// parameter type for move overloads; only enabled for non-scalars (otherwise,
+// move overloads would be ambiguous)
+
+template <
+	typename T,
+	typename Arg = ArgType<T>
+>
+using RvRefArgType = typename std::conditional<
+	!std::is_same<T, Arg>::value,
+	T&&,
+	DisabledType&&
+>::type;
+
+// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+// puts T into a non-deduced context, i.e. forces explicit template arguments
+// (same as C++20 std::type_identity_t)
+
+template <typename T>
+struct NonDeducedTypeSelector {
+	typedef T Type;
+};
+
+template <typename T>
+using NonDeducedType = typename NonDeducedTypeSelector<T>::Type;
 
 //..............................................................................
 

@@ -597,6 +597,7 @@ public:
 	typedef Value0 Value;
 	typedef typename std::tuple_element<0, StatValueArgs>::type StatArg;
 	typedef typename std::tuple_element<1, StatValueArgs>::type ValueArg;
+	typedef RvRefArgType<Value, ValueArg> RvRefValueArg;
 	typedef StatBTreeNodeRoot<Stat, Fanout, StatArg> NodeBase;
 	typedef StatBTreeNode<Stat, Fanout, StatArg> Node;
 	typedef StatBTreeLeaf<Stat, Value, Fanout, StatValueArgs> Leaf;
@@ -805,6 +806,16 @@ public:
 	}
 
 	Iterator
+	insertHead(
+		StatArg stat,
+		RvRefValueArg value
+	) {
+		Iterator it = insertHead(stat);
+		*it = std::move(value);
+		return it;
+	}
+
+	Iterator
 	insertTail(StatArg stat) {
 		if (m_leafList.isEmpty())
 			return insertFirst(stat);
@@ -820,6 +831,16 @@ public:
 	) {
 		Iterator it = insertTail(stat);
 		*it = value;
+		return it;
+	}
+
+	Iterator
+	insertTail(
+		StatArg stat,
+		RvRefValueArg value
+	) {
+		Iterator it = insertTail(stat);
+		*it = std::move(value);
 		return it;
 	}
 
@@ -846,6 +867,17 @@ public:
 	}
 
 	Iterator
+	insertBefore(
+		StatArg stat,
+		RvRefValueArg value,
+		Iterator beforeIt
+	) {
+		Iterator it = insertBefore(stat, beforeIt);
+		*it = std::move(value);
+		return it;
+	}
+
+	Iterator
 	insertAfter(
 		StatArg stat,
 		Iterator afterIt
@@ -864,6 +896,17 @@ public:
 	) {
 		Iterator it = insertAfter(stat, afterIt);
 		*it = value;
+		return it;
+	}
+
+	Iterator
+	insertAfter(
+		StatArg stat,
+		RvRefValueArg value,
+		Iterator afterIt
+	) {
+		Iterator it = insertAfter(stat, afterIt);
+		*it = std::move(value);
 		return it;
 	}
 

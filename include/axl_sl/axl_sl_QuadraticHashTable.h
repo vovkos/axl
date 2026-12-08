@@ -72,6 +72,7 @@ public:
 	typedef MapEntry<Key, Value, KeyValueArgs> Entry;
 	typedef typename Entry::KeyArg KeyArg;
 	typedef typename Entry::ValueArg ValueArg;
+	typedef typename Entry::RvRefValueArg RvRefValueArg;
 	typedef sl::Iterator<Entry> Iterator;
 	typedef sl::ConstIterator<Entry> ConstIterator;
 
@@ -79,6 +80,22 @@ protected:
 	struct Slot {
 		Key m_key;
 		Entry* m_entry;
+	};
+
+	struct PreVisitResult {
+		Slot* m_slot; // NULL on failure
+		Iterator m_iterator;
+		bool m_isTombstone;
+
+		PreVisitResult(
+			Slot* slot,
+			bool isTombstone = false,
+			const Iterator& iterator = Iterator()
+		) {
+			m_slot = slot;
+			m_iterator = iterator;
+			m_isTombstone = isTombstone;
+		}
 	};
 
 	List<Entry> m_list;
@@ -101,12 +118,12 @@ public:
 
 	const Value&
 	operator [] (KeyArg key) const {
-		return this->find(key)->m_value;
+		return find(key)->m_value;
 	}
 
 	Value&
 	operator [] (KeyArg key) {
-		return this->visit(key)->m_value;
+		return visit(key)->m_value;
 	}
 
 	bool isEmpty() const {
@@ -176,55 +193,39 @@ public:
 
 	Iterator
 	visit(KeyArg key) {
-		size_t capacity = m_slotArray.getCount();
-		size_t count = m_list.getCount();
-		if ((count + m_tombstoneCount + 1) * 100 > capacity * m_resizeThreshold) {
-			if (!capacity)
-				capacity = Def_InitialCapacity;
-			else if (m_tombstoneCount <= count / 2) // if it's mostly tombstones, just rehash
-				capacity *= 2;
-
-			if (!setCapacity(capacity))
-				return NULL;
-		}
-
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
-		size_t mask = capacity - 1;
-		size_t i = m_hash(key) & mask;
-		size_t step = 1;
-		Slot* tombstone = NULL; // first reusable tombstone on the probe chain
-		for (;;) {
-			Key slotKey = rwi[i].m_key;
-			if (m_eq(slotKey, key))
-				return rwi[i].m_entry;
-
-			if (m_eq(slotKey, EmptyKey)) {
-				Entry* entry = new Entry(key);
-				m_list.insertTail(entry);
-
-				if (tombstone) {
-					tombstone->m_key = key;
-					tombstone->m_entry = entry;
-					m_tombstoneCount--;
-				} else {
-					rwi[i].m_key = key;
-					rwi[i].m_entry = entry;
-				}
-
-				return entry;
-			} else if (m_eq(slotKey, TombstoneKey) && !tombstone)
-				tombstone = &rwi[i];
-
-			i = (i + step) & mask; // triangular-number probe
-			step++;
-		}
+		return visitImpl(key);
 	}
 
 	Iterator
-	add(KeyArg key, ValueArg value) {
-		Iterator it = visit(key);
-		it->m_value = value;
-		return it;
+	add(
+		KeyArg key,
+		ValueArg value
+	) {
+		return visitImpl<ValueArg>(key, value);
+	}
+
+	Iterator
+	add(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg>(key, std::move(value));
+	}
+
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		ValueArg value
+	) {
+		return visitImpl<ValueArg, false>(key, value);
+	}
+
+	Iterator
+	addIfNotExists(
+		KeyArg key,
+		RvRefValueArg value
+	) {
+		return visitImpl<RvRefValueArg, false>(key, std::move(value));
 	}
 
 	void
@@ -261,13 +262,94 @@ public:
 
 		Iterator it = m_list.getHead();
 		for (; it; it++)
-			addEntry(*it);
+			rehashEntry(*it);
 
 		m_tombstoneCount = 0;
 		return true;
 	}
 
 protected:
+	PreVisitResult
+	preVisit(KeyArg key) {
+		size_t capacity = m_slotArray.getCount();
+		size_t count = m_list.getCount();
+		if ((count + m_tombstoneCount + 1) * 100 > capacity * m_resizeThreshold) {
+			if (!capacity)
+				capacity = Def_InitialCapacity;
+			else if (m_tombstoneCount <= count / 2) // if it's mostly tombstones, just rehash
+				capacity *= 2;
+
+			if (!setCapacity(capacity))
+				return PreVisitResult(NULL);
+		}
+
+		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
+		size_t mask = capacity - 1;
+		size_t i = m_hash(key) & mask;
+		size_t step = 1;
+		Slot* tombstone = NULL; // first reusable tombstone on the probe chain
+		for (;;) {
+			Key slotKey = rwi[i].m_key;
+			if (m_eq(slotKey, key))
+				return PreVisitResult(&rwi[i], false, rwi[i].m_entry);
+
+			if (m_eq(slotKey, EmptyKey))
+				return tombstone ? PreVisitResult(tombstone, true) : PreVisitResult(&rwi[i]);
+
+			if (m_eq(slotKey, TombstoneKey) && !tombstone)
+				tombstone = &rwi[i];
+
+			i = (i + step) & mask; // triangular-number probe
+			step++;
+		}
+	}
+
+	Iterator
+	addEntry(
+		const PreVisitResult& result,
+		Entry* entry
+	) {
+		m_list.insertTail(entry);
+		result.m_slot->m_key = entry->getKey();
+		result.m_slot->m_entry = entry;
+		if (result.m_isTombstone)
+			m_tombstoneCount--;
+
+		return entry;
+	}
+
+	Iterator
+	visitImpl(KeyArg key) {
+		PreVisitResult result = preVisit(key);
+		return
+			!result.m_slot ? NULL :
+			result.m_iterator ? result.m_iterator :
+			addEntry(result, new Entry(key));
+	}
+
+	template <
+		typename V,
+		bool canOverwrite = true
+	>
+	Iterator
+	visitImpl(
+		KeyArg key,
+		NonDeducedType<V> value
+	) {
+		PreVisitResult result = preVisit(key);
+		if (!result.m_slot)
+			return NULL;
+		else if (!result.m_iterator) {
+			Entry* entry = new Entry(key, std::forward<V>(value));
+			return addEntry(result, entry);
+		} else if (!canOverwrite)
+			return NULL;
+		else {
+			result.m_iterator->m_value = std::forward<V>(value);
+			return result.m_iterator;
+		}
+	}
+
 	size_t
 	findSlot(KeyArg key) const {
 		if (m_list.isEmpty())
@@ -298,7 +380,7 @@ protected:
 	}
 
 	void
-	addEntry(Entry* entry) {
+	rehashEntry(Entry* entry) {
 		ASSERT(!m_slotArray.isEmpty());
 		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
 		size_t mask = m_slotArray.getCount() - 1;
