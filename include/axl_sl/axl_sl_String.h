@@ -990,7 +990,7 @@ public:
 	}
 
 	StringBase(
-		rc::BufKind kind,
+		mem::StorageKind kind,
 		void* p,
 		size_t size
 	) {
@@ -1957,14 +1957,14 @@ public:
 
 	size_t
 	setBuffer(
-		rc::BufKind kind,
+		mem::StorageKind kind,
 		void* p,
 		size_t size
 	) {
 		ASSERT(size >= sizeof(rc::BufHdr) + sizeof(C));
 
 		size_t bufferSize = size - sizeof(rc::BufHdr);
-		uint_t flags = kind != rc::BufKind_Static ? rc::BufHdrFlag_Exclusive : 0;
+		uint_t flags = kind != mem::StorageKind_Static ? rc::BufHdrFlag_Exclusive : 0;
 
 		rc::Ptr<rc::BufHdr> hdr = AXL_RC_NEW_ARGS_INPLACE(rc::BufHdr, (bufferSize, flags), p, NULL);
 

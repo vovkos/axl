@@ -501,7 +501,7 @@ inline
 void
 HidReport::print() const {
 	char buffer[256];
-	sl::String indent(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String indent(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	print(&indent);
 }
 

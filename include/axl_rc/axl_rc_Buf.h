@@ -26,19 +26,6 @@ namespace rc {
 // could be also used for fixed-sized object as single-writer multiple reader accessor
 // can use external buffer (e.g. static or allocated on stack)
 
-enum BufKind {
-	BufKind_Exclusive, // buffer cannot be shared (stack-allocated or object-field)
-	BufKind_Shared,    // buffer can be shared (static or global)
-
-	// aliases
-
-	BufKind_Static = BufKind_Shared,
-	BufKind_Stack  = BufKind_Exclusive,
-	BufKind_Field  = BufKind_Exclusive,
-};
-
-// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
-
 enum BufHdrFlag {
 	BufHdrFlag_Exclusive = 0x04
 };
@@ -328,7 +315,7 @@ public:
 	}
 
 	Buf(
-		BufKind kind,
+		mem::StorageKind kind,
 		void* p,
 		size_t size
 	) {
@@ -560,14 +547,14 @@ public:
 
 	size_t
 	setBuffer(
-		BufKind kind,
+		mem::StorageKind kind,
 		void* p,
 		size_t size
 	) {
 		ASSERT(size >= MinBufSize);
 
 		size_t bufferSize = size - sizeof(BufHdr);
-		uint_t flags = kind != BufKind_Static ? BufHdrFlag_Exclusive : 0;
+		uint_t flags = kind != mem::StorageKind_Static ? BufHdrFlag_Exclusive : 0;
 
 		Ptr<Hdr> hdr = AXL_RC_NEW_ARGS_INPLACE(Hdr, (bufferSize, flags), p, NULL);
 

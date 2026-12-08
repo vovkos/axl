@@ -68,7 +68,7 @@ public:
 		for (j--; j != base; j &= j - 1)
 			sum += m_array[j - 1];
 
-		m_array.rwi()[i] = sum;
+		m_array[i] = sum;
 		return i;
 	}
 
@@ -253,9 +253,8 @@ protected:
 		StatArg2 delta
 	) {
 		size_t count = m_array.getCount();
-		typename Array<T>::Rwi rwi = m_array.rwi();
 		for (; i < count; i += getLoBit(i + 1))
-			Op()(rwi[i], delta);
+			Op()(m_array[i], delta);
 	}
 };
 

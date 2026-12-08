@@ -46,11 +46,11 @@ public:
 		BaseType(p, count) {}
 
 	AutoPtrArray(
-		rc::BufKind bufKind,
+		mem::StorageKind storageKind,
 		void* p,
 		size_t size
 	):
-		BaseType(bufKind, p, size) {}
+		BaseType(storageKind, p, size) {}
 
 	~AutoPtrArray() {
 		deleteElements();

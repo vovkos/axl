@@ -126,7 +126,7 @@ freeOne(
 
 	size_t last = count - 1;
 	if (index != last)
-		live->rwi()[index] = (*live)[last];
+		(*live)[index] = (*live)[last];
 	live->pop();
 }
 
@@ -141,7 +141,7 @@ reallocOne(
 	uint32_t* seed
 ) {
 	size_t index = lcg(seed) % live->getCount();
-	Alloc& alloc = live->rwi()[index];
+	Alloc& alloc = (*live)[index];
 
 	io::FileHeapPtr<> ptr = heap->reallocate<void>(alloc.m_offset, size, false);
 	AXL_TEST_ASSERT(ptr.p() && !ptr.isPinned());

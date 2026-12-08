@@ -82,13 +82,12 @@ Regex::load(
 
 	sl::Array<NfaState*> stateArray;
 	stateArray.setCount(hdr->m_stateCount);
-	sl::Array<NfaState*>::Rwi stateRwi = stateArray;
 
 	for (size_t i = 0; i < hdr->m_stateCount; i++) {
 		NfaState* state = new NfaState;
 		state->m_id = i;
 		m_nfaProgram.m_stateList.insertTail(state);
-		stateRwi[i] = state;
+		stateArray[i] = state;
 	}
 
 	m_nfaProgram.m_matchStartState = stateArray[hdr->m_matchStartStateId];
@@ -96,7 +95,6 @@ Regex::load(
 	m_nfaProgram.m_captureCount = hdr->m_captureCount;
 
 	m_switchCaseArray.setCount(hdr->m_switchCaseCount);
-	sl::Array<SwitchCase>::Rwi scaseRwi = m_switchCaseArray;
 	for (size_t i = 0; i < hdr->m_switchCaseCount; i++) {
 		const SwitchCaseStorage* caseStorage = (SwitchCaseStorage*)p;
 
@@ -105,7 +103,7 @@ Regex::load(
 			caseStorage->m_captureCount > hdr->m_captureCount)
 			return err::fail("invalid regex switch-case storage");
 
-		SwitchCase& scase = scaseRwi[i];
+		SwitchCase& scase = m_switchCaseArray[i];
 		scase.m_captureCount = caseStorage->m_captureCount;
 		scase.m_nfaMatchStartState = stateArray[caseStorage->m_matchStartStateId];
 		p += sizeof(SwitchCaseStorage);

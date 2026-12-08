@@ -20,6 +20,15 @@ namespace mem {
 
 //..............................................................................
 
+// kind of external storage a container (rc::Buf, sl::String, sl::Array) can be constructed over
+
+enum StorageKind {
+	StorageKind_Transient, // limited lifetime (stack-allocated or object-field): cannot be shared
+	StorageKind_Static,    // lives for the whole program (static or global): can be shared
+};
+
+// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
 inline
 void*
 allocate(size_t size) AXL_NOEXCEPT {

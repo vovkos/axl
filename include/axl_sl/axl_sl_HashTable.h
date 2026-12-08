@@ -222,14 +222,12 @@ public:
 		if (!result)
 			return false;
 
-		typename Array<Bucket>::Rwi oldRwi = m_table;
-		typename Array<Bucket>::Rwi newRwi = newTable;
 		size_t oldBucketCount = m_table.getCount();
 		for (size_t i = 0; i < oldBucketCount; i++) {
-			Bucket* oldBucket = &oldRwi[i];
+			Bucket* oldBucket = &m_table[i];
 			while (!oldBucket->isEmpty()) {
 				Entry* entry = oldBucket->removeHead();
-				Bucket* newBucket = &newRwi[m_hash(entry->m_key) & (bucketCount - 1)];
+				Bucket* newBucket = &newTable[m_hash(entry->m_key) & (bucketCount - 1)];
 				entry->m_bucket = newBucket;
 				newBucket->insertTail(entry);
 			}
@@ -396,7 +394,7 @@ protected:
 		}
 
 		ASSERT(isPowerOf2(bucketCount));
-		Bucket* bucket = &m_table.rwi()[m_hash(key) & (bucketCount - 1)];
+		Bucket* bucket = &m_table[m_hash(key) & (bucketCount - 1)];
 		return PreVisitResult(bucket, findInBucket(bucket, key));
 	}
 

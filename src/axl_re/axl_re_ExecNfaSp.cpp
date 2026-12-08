@@ -93,7 +93,7 @@ ExecNfaSpBase::openCapture(size_t captureId) {
 	if (captureId >= m_capturePosArray.getCount())
 		m_capturePosArray.setCount(captureId + 1);
 
-	MatchPos& pos = m_capturePosArray.rwi()[captureId];
+	MatchPos& pos = m_capturePosArray[captureId];
 	pos.m_offset = m_offset;
 	pos.m_endOffset = m_offset;
 }
@@ -103,7 +103,7 @@ ExecNfaSpBase::closeCapture(size_t captureId) {
 	AXL_RE_TRACE_CAPTURE("%p: close capture(%d)\n", m_offset, captureId);
 
 	ASSERT(captureId < m_capturePosArray.getCount());
-	m_capturePosArray.rwi()[captureId].m_endOffset = m_offset;
+	m_capturePosArray[captureId].m_endOffset = m_offset;
 }
 
 void

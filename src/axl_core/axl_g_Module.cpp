@@ -92,7 +92,7 @@ axl_trace_va(
 	axl_va_list va
 ) {
 	char buffer[512] = { 0 };
-	axl::sl::String string(axl::rc::BufKind_Stack, buffer, sizeof(buffer));
+	axl::sl::String string(axl::mem::StorageKind_Transient, buffer, sizeof(buffer));
 	size_t length = string.format_va(formatString, va);
 
 	// send it both to the debugger and to the trace file

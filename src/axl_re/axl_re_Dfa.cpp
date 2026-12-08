@@ -90,7 +90,7 @@ DfaState::print(FILE* file) const {
 		fprintf(file, INDENT "%s -> %02d\n", getAnchorsString(it->getKey()).sz(), it->m_value->m_id);
 
 	char buffer[256];
-	sl::String string(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String string(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	DfaCharTransitionMap::ConstIterator it2 = m_charTransitionMap.getHead();
 	for (; it2; it2++) {
@@ -220,7 +220,7 @@ template <typename IsReverse>
 void
 DfaBuilder::buildAnchorTransitionMap(DfaState* dfaState) {
 	char buffer[256];
-	sl::Array<const NfaState*> stack(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<const NfaState*> stack(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	// stage 1 -- add anchor transition roots (order is not important)
 

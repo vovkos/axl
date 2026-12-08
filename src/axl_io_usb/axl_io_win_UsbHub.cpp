@@ -171,7 +171,7 @@ UsbHubDb::getUsbHub(sys::win::DeviceInfo* deviceInfo) {
 		return err::fail<UsbHub*>(NULL, "can't find SP_DEVINFO_DATA of the device's parent");
 
 	char buffer[256];
-	sl::String_w path(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w path(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	SP_DEVICE_INTERFACE_DATA ifaceData = { 0 };
 	ifaceData.cbSize = sizeof(SP_DEVICE_INTERFACE_DATA);
 

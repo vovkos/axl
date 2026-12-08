@@ -14,11 +14,20 @@
 #define _AXL_SL_ARRAY_H
 
 #include "axl_sl_ArrayDetails.h"
+#include "axl_sl_BitIdx.h"
 
 namespace axl {
 namespace sl {
 
+template <
+	typename T,
+	typename Details0
+>
+class Array;
+
 //..............................................................................
+
+// read-only view (pointer + count); never owns the elements
 
 template <
 	typename T,
@@ -27,80 +36,44 @@ template <
 class ArrayRef {
 public:
 	typedef Details0 Details;
-	typedef typename Details::Hdr Hdr;
 	typedef typename Details::Value Value;
 	typedef typename Details::ValueArg ValueArg;
 
 protected:
-	Hdr* m_hdr;
 	T* m_p;
 	size_t m_count;
 
 public:
 	ArrayRef() {
-		initialize();
-	}
-
-	ArrayRef(const ArrayRef& src) {
-		initialize(src.m_hdr, src.m_p, src.m_count);
-		incRef();
-	}
-
-	ArrayRef(ArrayRef&& src) {
-		initialize(src.m_hdr, src.m_p, src.m_count);
-		src.initialize();
+		m_p = NULL;
+		m_count = 0;
 	}
 
 	ArrayRef(
 		const T* p,
 		size_t count
 	) {
-		initialize(NULL, p, count);
+		m_p = (T*)p;
+		m_count = count;
 	}
 
 	ArrayRef(
 		const T* p,
 		const void* end
 	) {
-		initialize(NULL, p, (const T*)end - p);
+		m_p = (T*)p;
+		m_count = (const T*)end - p;
 	}
 
-	ArrayRef(
-		Hdr* hdr,
-		const T* p,
-		size_t count
-	) {
-		initialize(hdr, p, count);
-		incRef();
-	}
+	// a view of a temporary array would dangle
 
-	ArrayRef(
-		Hdr* hdr,
-		const T* p,
-		const void* end
-	) {
-		initialize(hdr, p, (const T*)end - p);
-		incRef();
-	}
+	ArrayRef(Array<T, Details0>&& src) = delete;
 
-	~ArrayRef() {
-		decRef();
-	}
+	ArrayRef&
+	operator = (Array<T, Details0>&& src) = delete;
 
 	operator const T* () const {
 		return m_p;
-	}
-
-	ArrayRef&
-	operator = (const ArrayRef& src) {
-		setup(src.m_hdr, src.m_p, src.m_count);
-		return *this;
-	}
-
-	ArrayRef&
-	operator = (ArrayRef&& src) {
-		move(std::move(src));
-		return *this;
 	}
 
 	const T&
@@ -117,11 +90,6 @@ public:
 	size_t
 	getCount() const {
 		return m_count;
-	}
-
-	Hdr*
-	getHdr() const {
-		return m_hdr;
 	}
 
 	bool
@@ -163,83 +131,12 @@ public:
 
 		return -1;
 	}
-
-	void
-	release() {
-		decRef();
-		initialize();
-	}
-
-protected:
-	void
-	initialize() {
-		initialize(NULL, NULL, 0);
-	}
-
-	void
-	initialize(
-		Hdr* hdr,
-		const T* p,
-		size_t count
-	) {
-		m_hdr = hdr;
-		m_p = (T*)p;
-		m_count = count;
-	}
-
-	void
-	incRef() const {
-		if (m_hdr)
-			m_hdr->incRef();
-	}
-
-	void
-	decRef() const {
-		if (m_hdr)
-			m_hdr->decRef();
-	}
-
-	void
-	move(ArrayRef&& src) {
-		Hdr* hdr = src.m_hdr;
-		T* p = src.m_p;
-		size_t count = src.m_count;
-		src.initialize();
-		attach(hdr, p, count);
-	}
-
-	void
-	attach(
-		Hdr* hdr,
-		T* p,
-		size_t count
-	) {
-		decRef();
-		m_hdr = hdr;
-		m_p = p;
-		m_count = count;
-	}
-
-	void
-	setup(
-		Hdr* hdr,
-		T* p,
-		size_t count
-	) {
-		if (hdr != m_hdr) {
-			if (hdr)
-				hdr->incRef();
-
-			decRef();
-			m_hdr = hdr;
-		}
-
-		m_p = p;
-		m_count = count;
-	}
 };
 
 //..............................................................................
+
+// owning reallocating buffer; copies are deep, moves steal the buffer
+// can start in an external buffer (never freed; left behind on the first growth)
 
 template <
 	typename T,
@@ -250,60 +147,37 @@ public:
 	typedef sl::ArrayRef<T, Details0> ArrayRef;
 
 	typedef typename ArrayRef::Details Details;
-	typedef typename ArrayRef::Hdr Hdr;
 	typedef typename ArrayRef::ValueArg ValueArg;
+	typedef RvRefArgType<T, ValueArg> RvRefValueArg;
 	typedef typename Details::Construct Construct;
 	typedef typename Details::ZeroConstruct ZeroConstruct;
 
-	// read-write index (with bounds-checking in DEBUG builds)
-
-	class Rwi {
-		friend class Array;
-
-	protected:
-		T* m_p;
-#if (_AXL_DEBUG)
-		size_t m_count;
-#endif
-
-	public:
-		Rwi(Array& array) {
-			m_p = array.p();
-#if (_AXL_DEBUG)
-			m_count = array.getCount();
-#endif
-		}
-
-		T& operator [] (size_t i) {
-			ASSERT(i < m_count);
-			return m_p[i];
-		}
-
-		T* p() {
-			return m_p;
-		}
-	};
+protected:
+	size_t m_maxCount         : AXL_PTR_BITS - 1;
+	size_t m_isExternalBuffer : 1;
 
 public:
-	Array() {}
+	Array() {
+		init();
+	}
 
 	Array(const Array& src) {
+		init();
 		copy(src);
 	}
 
 	Array(const ArrayRef& src) {
+		init();
 		copy(src);
 	}
 
 	Array(Array&& src) {
-		move(std::move(src));
-	}
-
-	Array(ArrayRef&& src) {
+		init();
 		move(std::move(src));
 	}
 
 	explicit Array(size_t count) {
+		init();
 		setCount(count);
 	}
 
@@ -311,6 +185,7 @@ public:
 		const T* p,
 		size_t count
 	) {
+		init();
 		copy(p, count);
 	}
 
@@ -318,6 +193,7 @@ public:
 		const T* p,
 		const void* end
 	) {
+		init();
 		copy(p, (T*)end - p);
 	}
 
@@ -325,19 +201,21 @@ public:
 		ValueArg x,
 		size_t count
 	) {
+		init();
 		copy(x, count);
 	}
 
 	Array(
-		rc::BufKind bufKind,
+		mem::StorageKind, // for consistency with sl::String/sl::Buf and overload resolution
 		void* p,
 		size_t size
 	) {
-		setBuffer(bufKind, p, size);
+		init();
+		setBuffer(p, size);
 	}
 
-	operator const T* () const {
-		return this->m_p;
+	~Array() {
+		freeBuffer();
 	}
 
 	Array&
@@ -358,10 +236,10 @@ public:
 		return *this;
 	}
 
-	Array&
-	operator = (ArrayRef&& src) {
-		move(std::move(src));
-		return *this;
+	T&
+	operator [] (intptr_t i) {
+		ASSERT((size_t)i < this->m_count);
+		return this->m_p[i];
 	}
 
 	const T&
@@ -371,12 +249,22 @@ public:
 
 	T*
 	p() {
-		return ensureExclusive() ? this->m_p : NULL;
+		return this->m_p;
 	}
 
-	Rwi
-	rwi() {
-		return Rwi(*this);
+	const T*
+	getEnd() const {
+		return ArrayRef::getEnd();
+	}
+
+	T*
+	getEnd() {
+		return this->m_p + this->m_count;
+	}
+
+	size_t
+	getMaxCount() const {
+		return m_maxCount;
 	}
 
 	const T&
@@ -386,7 +274,8 @@ public:
 
 	T&
 	getFront() {
-		return (T&) ArrayRef::getFront();
+		ASSERT(this->m_count);
+		return this->m_p[0];
 	}
 
 	const T&
@@ -396,12 +285,19 @@ public:
 
 	T&
 	getBack() {
-		return (T&) ArrayRef::getBack();
+		ASSERT(this->m_count);
+		return this->m_p[this->m_count - 1];
 	}
 
 	void
 	clear() {
 		setCount(0);
+	}
+
+	void
+	release() {
+		freeBuffer();
+		init();
 	}
 
 	void
@@ -427,31 +323,13 @@ public:
 	}
 
 	size_t
-	forceCopy(const ArrayRef& src) {
-		return copy(src, src.getCount());
-	}
-
-	size_t
 	copy(const ArrayRef& src) {
-		if (&src == this)
-			return this->m_count;
-
-		if (src.isEmpty()) {
-			clear();
-			return 0;
-		}
-
-		Hdr* hdr = src.getHdr();
-		if (!hdr || (hdr->m_flags & rc::BufHdrFlag_Exclusive))
-			return copy(src, src.getCount());
-
-		this->setup(hdr, (T*)src.cp(), src.getCount());
-		return this->m_count;
+		return &src == this ? this->m_count : copy(src.cp(), src.getCount());
 	}
 
 	size_t
 	copyReverse(const ArrayRef& src) {
-		return copyReverse(src, src.getCount());
+		return copyReverse(src.cp(), src.getCount());
 	}
 
 	size_t
@@ -464,20 +342,15 @@ public:
 			return 0;
 		}
 
-		rc::Ptr<void> shadow;
-		if (this->m_hdr && this->m_hdr->isInsideBuffer(p))
-			if (Details::IsSimple) {
-				// for simple non-ctor-dtor types we can apply in-buffer shift
+		if (isInsideBuffer(p)) { // a part of our own elements
+			ASSERT(p + count <= this->m_p + this->m_count);
+			Details::copy(this->m_p, p, count);
+			setCount(count);
+			return count;
+		}
 
-				T* end = (T*)this->m_hdr->getEnd();
-				ASSERT(p + count <= end);
-
-				this->m_p = (T*)p;
-				this->m_count = count;
-				return count;
-			} else {
-				shadow = this->m_hdr; // ensure we keep p intact
-			}
+		if (count > m_maxCount)
+			clear(); // no need to relocate the old elements
 
 		bool result = setCount(count);
 		if (!result)
@@ -497,9 +370,15 @@ public:
 			return 0;
 		}
 
-		rc::Ptr<void> shadow;
-		if (this->m_hdr && this->m_hdr->isInsideBuffer(p))
-			shadow = this->m_hdr; // ensure we keep p intact
+		if (isInsideBuffer(p)) { // a part of our own elements
+			ASSERT(p + count <= this->m_p + this->m_count);
+			Details::copyReverse(this->m_p, p, count);
+			setCount(count);
+			return count;
+		}
+
+		if (count > m_maxCount)
+			clear(); // no need to relocate the old elements
 
 		bool result = setCount(count);
 		if (!result)
@@ -527,23 +406,27 @@ public:
 	}
 
 	size_t
-	move(ArrayRef&& src) {
+	move(Array&& src) {
 		ASSERT(this != &src);
 
-		if (src.isEmpty()) {
+		if (src.m_isExternalBuffer) { // can't steal an external buffer; move the elements
 			clear();
-			src.release();
-			return 0;
-		}
+			bool result = reserve(src.m_count);
+			if (!result)
+				return -1;
 
-		Hdr* hdr = src.getHdr();
-		if (!hdr || (hdr->m_flags & rc::BufHdrFlag_Exclusive)) {
-			copy(src, src.getCount());
-			src.release();
+			Details::constructMove(this->m_p, src.m_p, src.m_count);
+			this->m_count = src.m_count;
+			src.clear();
 			return this->m_count;
 		}
 
-		this->ArrayRef::move(std::move(src));
+		freeBuffer();
+		this->m_p = src.m_p;
+		this->m_count = src.m_count;
+		m_maxCount = src.m_maxCount;
+		m_isExternalBuffer = false;
+		src.init();
 		return this->m_count;
 	}
 
@@ -579,6 +462,11 @@ public:
 		size_t count = 1
 	) {
 		return insert(-1, e, count);
+	}
+
+	size_t
+	append(RvRefValueArg e) {
+		return insert(-1, std::move(e));
 	}
 
 	size_t
@@ -637,9 +525,10 @@ public:
 		if (count == 0)
 			return this->m_count;
 
-		rc::Ptr<void> shadow;
-		if (this->m_hdr && this->m_hdr->isInsideBuffer(p))
-			shadow = this->m_hdr; // ensure we keep p intact
+		if (isInsideBuffer(p)) { // insertSpace would shift or relocate the source
+			Array tmp(p, count);
+			return insert(index, tmp.m_p, count);
+		}
 
 		T* dst = insertSpace(index, count);
 		if (!dst)
@@ -660,9 +549,10 @@ public:
 		if (count == 0)
 			return this->m_count;
 
-		rc::Ptr<void> shadow;
-		if (this->m_hdr && this->m_hdr->isInsideBuffer(p))
-			shadow = this->m_hdr; // ensure we keep p intact
+		if (isInsideBuffer(p)) { // insertSpace would shift or relocate the source
+			Array tmp(p, count);
+			return insertReverse(index, tmp.m_p, count);
+		}
 
 		T* dst = insertSpace(index, count);
 		if (!dst)
@@ -691,6 +581,19 @@ public:
 		for (; dst < end; dst++)
 			*dst = e;
 
+		return this->m_count;
+	}
+
+	size_t
+	insert(
+		size_t index,
+		RvRefValueArg e
+	) {
+		T* dst = insertSpace(index, 1);
+		if (!dst)
+			return -1;
+
+		*dst = std::move(e);
 		return this->m_count;
 	}
 
@@ -750,14 +653,10 @@ public:
 			return result ? index : -1;
 		}
 
-		result = ensureExclusive();
-		if (!result)
-			return -1;
-
 		size_t newCount = oldCount - count;
 
 		T* dst = this->m_p + index;
-		Details::copy(dst, dst + count, newCount - index);
+		Details::move(dst, dst + count, newCount - index);
 
 		result = setCount(newCount);
 		return result ? newCount : -1;
@@ -782,7 +681,7 @@ public:
 		if (dst >= end)
 			return 0;
 
-		const T* src = dst + 1;
+		T* src = dst + 1;
 		for (;;) {
 			for (;;) { // skip e
 				if (src >= end) {
@@ -796,12 +695,12 @@ public:
 				src++;
 			}
 
-			const T* src0 = src++;
+			T* src0 = src++;
 			while (src < end && *src != e) // accumulate non-e
 				src++;
 
 			size_t count = src - src0;
-			Details::copy(dst, src0, count);
+			Details::move(dst, src0, count);
 			dst += count;
 		}
 	}
@@ -818,7 +717,7 @@ public:
 
 	T
 	getBackAndPop() {
-		T e = this->getBack();
+		T e = std::move(getBack());
 		pop();
 		return e;
 	}
@@ -854,38 +753,24 @@ public:
 	}
 
 	bool
-	isExclusive() const {
-		return !this->m_count || this->m_hdr && this->m_hdr->getRefCount() == 1;
-	}
-
-	bool
-	ensureExclusive() {
-		return isExclusive() ? true : setCount(this->m_count);
-	}
-
-	bool
 	reserve(size_t count) {
-		if (this->m_hdr &&
-			this->m_hdr->getRefCount() == 1 &&
-			this->m_hdr->m_bufferSize >= count * sizeof(T)
-		)
+		if (count <= m_maxCount)
 			return true;
 
-		size_t bufferSize = getAllocCount<T>(count) * sizeof(T);
-		rc::Ptr<Hdr> hdr = AXL_RC_NEW_ARGS_EXTRA(Hdr, (bufferSize), bufferSize);
-		if (!hdr)
+		size_t maxCount = getAllocCount<T>(count);
+		T* p = (T*)mem::allocate(maxCount * sizeof(T));
+		if (!p)
 			return false;
 
-		Details::setHdrCount(hdr, this->m_count);
+		Details::constructMove(p, this->m_p, this->m_count);
+		Details::destruct(this->m_p, this->m_count);
 
-		T* p = (T*)(hdr + 1);
+		if (!m_isExternalBuffer)
+			mem::deallocate(this->m_p);
 
-		if (this->m_count)
-			Details::constructCopy(p, this->m_p, this->m_count);
-
-		this->decRef();
 		this->m_p = p;
-		this->m_hdr = hdr.detach();
+		m_maxCount = maxCount;
+		m_isExternalBuffer = false;
 		return true;
 	}
 
@@ -917,26 +802,40 @@ public:
 
 	size_t
 	setBuffer(
-		rc::BufKind kind,
 		void* p,
 		size_t size
 	) {
-		ASSERT(size >= sizeof(Hdr) + sizeof(T));
+		ASSERT(size >= sizeof(T));
 
-		size_t bufferSize = size - sizeof(Hdr);
-		uint_t flags = kind != rc::BufKind_Static ? rc::BufHdrFlag_Exclusive : 0;
-
-		rc::Ptr<Hdr> hdr = AXL_RC_NEW_ARGS_INPLACE(Hdr, (bufferSize, flags), p, NULL);
-		Details::setHdrCount(hdr, 0);
-
-		this->decRef();
-		this->m_p = (T*)(hdr + 1);
-		this->m_hdr = hdr.detach();
+		freeBuffer();
+		this->m_p = (T*)p;
 		this->m_count = 0;
-		return bufferSize / sizeof(T);
+		m_maxCount = size / sizeof(T);
+		m_isExternalBuffer = true;
+		return m_maxCount;
 	}
 
 protected:
+	void
+	init() {
+		this->m_p = NULL;
+		this->m_count = 0;
+		m_maxCount = 0;
+		m_isExternalBuffer = false;
+	}
+
+	void
+	freeBuffer() {
+		Details::destruct(this->m_p, this->m_count);
+		if (!m_isExternalBuffer && this->m_p)
+			mem::deallocate(this->m_p);
+	}
+
+	bool
+	isInsideBuffer(const T* p) const {
+		return p >= this->m_p && p < this->m_p + m_maxCount;
+	}
+
 	T*
 	insertSpace(
 		size_t index,
@@ -953,7 +852,7 @@ protected:
 		T* dst = this->m_p + index;
 
 		if (count && index < oldCount)
-			Details::copy(dst + count, dst, oldCount - index);
+			Details::move(dst + count, dst, oldCount - index);
 
 		return dst;
 	}
@@ -961,61 +860,17 @@ protected:
 	template <typename Construct>
 	bool
 	setCountImpl(size_t count) {
-		if (this->m_hdr &&
-			this->m_hdr->getRefCount() == 1
-		) {
-			if (this->m_count == count)
-				return true;
-
-			if (this->m_hdr->m_bufferSize >= count * sizeof(T)) {
-				if (count > this->m_count)
-					Construct() (this->m_p + this->m_count, count - this->m_count);
-				else
-					Details::destruct(this->m_p + count, this->m_count - count);
-
-				Details::setHdrCount(this->m_hdr, count);
-				this->m_count = count;
-				return true;
-			}
-		}
-
-		if (count == 0) {
-			this->release();
-			return true;
-		}
-
-		if (!this->m_count) {
-			bool result = reserve(count);
-			if (!result)
-				return false;
-
-			Construct() (this->m_p, count);
-			Details::setHdrCount(this->m_hdr, count);
+		if (count <= this->m_count) {
+			Details::destruct(this->m_p + count, this->m_count - count);
 			this->m_count = count;
 			return true;
 		}
 
-		ASSERT(this->m_hdr);
-
-		size_t bufferSize = getAllocCount<T>(count) * sizeof(T);
-		rc::Ptr<Hdr> hdr = AXL_RC_NEW_ARGS_EXTRA(Hdr, (bufferSize), bufferSize);
-		if (!hdr)
+		bool result = reserve(count);
+		if (!result)
 			return false;
 
-		Details::setHdrCount(hdr, count);
-
-		T* p = (T*)(hdr + 1);
-
-		if (count <= this->m_count)
-			Details::constructCopy(p, this->m_p, count);
-		else {
-			Details::constructCopy(p, this->m_p, this->m_count);
-			Construct() (p + this->m_count, count - this->m_count);
-		}
-
-		this->m_hdr->decRef(); // safe here
-		this->m_p = p;
-		this->m_hdr = hdr.detach();
+		Construct() (this->m_p + this->m_count, count - this->m_count);
 		this->m_count = count;
 		return true;
 	}

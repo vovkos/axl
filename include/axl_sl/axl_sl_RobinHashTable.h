@@ -174,9 +174,8 @@ public:
 		if (!result)
 			return false;
 
-		Slot* slotArray = m_slotArray.p();
 		for (size_t i = 0; i < capacity; i++)
-			slotArray[i].m_entry = NULL;
+			m_slotArray[i].m_entry = NULL;
 
 		memset(m_ctrlArray.p(), 0, capacity * sizeof(uint8_t));
 
@@ -378,23 +377,21 @@ protected:
 		uint_t psl,
 		Entry* entry
 	) {
-		typename sl::Array<Slot>::Rwi slotRwi = m_slotArray;
-		typename sl::Array<uint8_t>::Rwi ctrlRwi = m_ctrlArray;
 		size_t mask = m_ctrlArray.getCount() - 1;
 		Slot slot = { entry->getKey(), entry };
 
 		for (;;) {
-			uint8_t ctrl = ctrlRwi[i];
+			uint8_t ctrl = m_ctrlArray[i];
 			if (!ctrl) {
-				slotRwi[i] = std::move(slot);
-				ctrlRwi[i] = psl;
+				m_slotArray[i] = std::move(slot);
+				m_ctrlArray[i] = psl;
 				return;
 			}
 
 			if (ctrl < psl) {
-				ctrlRwi[i] = psl;
+				m_ctrlArray[i] = psl;
 				psl = ctrl;
-				std::swap(slotRwi[i], slot);
+				std::swap(m_slotArray[i], slot);
 			}
 
 			i = (i + 1) & mask;
@@ -404,21 +401,19 @@ protected:
 
 	void
 	eraseSlot(size_t i) {
-		typename sl::Array<Slot>::Rwi slotRwi = m_slotArray;
-		typename sl::Array<uint8_t>::Rwi ctrlRwi = m_ctrlArray;
 		size_t mask = m_ctrlArray.getCount() - 1;
 
 		for (;;) {
 			size_t nextIdx = (i + 1) & mask;
-			uint8_t nextCtrl = ctrlRwi[nextIdx];
+			uint8_t nextCtrl = m_ctrlArray[nextIdx];
 			if (nextCtrl <= 1) {
-				ctrlRwi[i] = 0;
-				slotRwi[i].m_entry = NULL;
+				m_ctrlArray[i] = 0;
+				m_slotArray[i].m_entry = NULL;
 				return;
 			}
 
-			slotRwi[i] = slotRwi[nextIdx];
-			ctrlRwi[i] = nextCtrl == 0xff ? 0xff : nextCtrl - 1;
+			m_slotArray[i] = m_slotArray[nextIdx];
+			m_ctrlArray[i] = nextCtrl == 0xff ? 0xff : nextCtrl - 1;
 			i = nextIdx;
 		}
 	}

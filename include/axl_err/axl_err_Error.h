@@ -192,7 +192,7 @@ public:
 	}
 
 	Error(
-		rc::BufKind kind,
+		mem::StorageKind kind,
 		void* p,
 		size_t size
 	) {

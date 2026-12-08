@@ -13,7 +13,7 @@
 
 #define _AXL_SL_ARRAYDETAILS_H
 
-#include "axl_rc_Buf.h"
+#include "axl_mem_New.h"
 #include "axl_sl_ArgType.h"
 
 namespace axl {
@@ -88,20 +88,6 @@ protected:
 template <typename T>
 class FullArrayDetails: public ReverseArray<T> {
 public:
-	class Hdr: public rc::BufHdr {
-	public:
-		size_t m_count;
-
-		Hdr(
-			size_t bufferSize,
-			uintptr_t flags = 0
-		): BufHdr(bufferSize, flags) {}
-
-		~Hdr() {
-			destruct((T*)(this + 1), m_count);
-		}
-	};
-
 	enum {
 		IsSimple = false,
 	};
@@ -134,15 +120,6 @@ public:
 public:
 	static
 	void
-	setHdrCount(
-		Hdr* hdr,
-		size_t count
-	) {
-		hdr->m_count = count;
-	}
-
-	static
-	void
 	constructCopy(
 		T* dst,
 		const T* src,
@@ -151,6 +128,18 @@ public:
 		T* end = dst + count;
 		for (; dst < end; dst++, src++)
 			new (dst) T(*src);
+	}
+
+	static
+	void
+	constructMove(
+		T* dst,
+		T* src,
+		size_t count
+	) {
+		T* end = dst + count;
+		for (; dst < end; dst++, src++)
+			new (dst) T(std::move(*src));
 	}
 
 	static
@@ -222,8 +211,6 @@ public:
 template <typename T>
 class SimpleArrayDetails: public ReverseArray<T> {
 public:
-	typedef rc::BufHdr Hdr;
-
 	enum {
 		IsSimple = true,
 	};
@@ -251,16 +238,19 @@ public:
 public:
 	static
 	void
-	setHdrCount(
-		Hdr* hdr,
-		size_t count
-	) {}
-
-	static
-	void
 	constructCopy(
 		T* dst,
 		const T* src,
+		size_t count
+	) {
+		memcpy(dst, src, count * sizeof(T));
+	}
+
+	static
+	void
+	constructMove(
+		T* dst,
+		T* src,
 		size_t count
 	) {
 		memcpy(dst, src, count * sizeof(T));

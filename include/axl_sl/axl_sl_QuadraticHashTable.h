@@ -171,10 +171,9 @@ public:
 
 	void
 	clear() {
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
 		size_t capacity = m_slotArray.getCount();
 		for (size_t i = 0; i < capacity; i++)
-			rwi[i].m_key = EmptyKey;
+			m_slotArray[i].m_key = EmptyKey;
 
 		m_list.clear();
 		m_tombstoneCount = 0;
@@ -256,9 +255,8 @@ public:
 		if (!result)
 			return false;
 
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
 		for (size_t i = 0; i < capacity; i++)
-			rwi[i].m_key = EmptyKey;
+			m_slotArray[i].m_key = EmptyKey;
 
 		Iterator it = m_list.getHead();
 		for (; it; it++)
@@ -283,21 +281,20 @@ protected:
 				return PreVisitResult(NULL);
 		}
 
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
 		size_t mask = capacity - 1;
 		size_t i = m_hash(key) & mask;
 		size_t step = 1;
 		Slot* tombstone = NULL; // first reusable tombstone on the probe chain
 		for (;;) {
-			Key slotKey = rwi[i].m_key;
+			Key slotKey = m_slotArray[i].m_key;
 			if (m_eq(slotKey, key))
-				return PreVisitResult(&rwi[i], false, rwi[i].m_entry);
+				return PreVisitResult(&m_slotArray[i], false, m_slotArray[i].m_entry);
 
 			if (m_eq(slotKey, EmptyKey))
-				return tombstone ? PreVisitResult(tombstone, true) : PreVisitResult(&rwi[i]);
+				return tombstone ? PreVisitResult(tombstone, true) : PreVisitResult(&m_slotArray[i]);
 
 			if (m_eq(slotKey, TombstoneKey) && !tombstone)
-				tombstone = &rwi[i];
+				tombstone = &m_slotArray[i];
 
 			i = (i + step) & mask; // triangular-number probe
 			step++;
@@ -373,24 +370,22 @@ protected:
 
 	void
 	eraseSlot(size_t i) {
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
-		rwi[i].m_key = TombstoneKey;
-		rwi[i].m_entry = NULL;
+		m_slotArray[i].m_key = TombstoneKey;
+		m_slotArray[i].m_entry = NULL;
 		m_tombstoneCount++;
 	}
 
 	void
 	rehashEntry(Entry* entry) {
 		ASSERT(!m_slotArray.isEmpty());
-		typename sl::Array<Slot>::Rwi rwi = m_slotArray;
 		size_t mask = m_slotArray.getCount() - 1;
 		size_t i = m_hash(entry->getKey()) & mask;
 		size_t step = 1;
 		for (;;) {
-			Key slotKey = rwi[i].m_key;
+			Key slotKey = m_slotArray[i].m_key;
 			if (m_eq(slotKey, EmptyKey)) {
-				rwi[i].m_key = entry->getKey();
-				rwi[i].m_entry = entry;
+				m_slotArray[i].m_key = entry->getKey();
+				m_slotArray[i].m_entry = entry;
 				return;
 			}
 

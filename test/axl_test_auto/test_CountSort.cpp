@@ -60,10 +60,9 @@ checkSorted(
 	sl::Array<size_t> seen;
 	seen.setCountZeroConstruct(count);
 
-	sl::Array<size_t>::Rwi seenRwi = seen.rwi();
 	for (size_t i = 0; i < count; i++) {
 		AXL_TEST_ASSERT(dst[i].m_serial < count);
-		seenRwi[dst[i].m_serial]++;
+		seen[dst[i].m_serial]++;
 	}
 
 	for (size_t i = 0; i < count; i++)
@@ -100,10 +99,9 @@ runCase(
 	sl::Array<Item> src;
 	src.setCount(count);
 
-	sl::Array<Item>::Rwi srcRwi = src.rwi();
 	for (size_t i = 0; i < count; i++) {
-		srcRwi[i].m_key = keys[i];
-		srcRwi[i].m_serial = i;
+		src[i].m_key = keys[i];
+		src[i].m_serial = i;
 	}
 
 	sl::Array<Item> dst;
@@ -183,10 +181,9 @@ void run() {
 		sl::Array<Item> src;
 		src.setCount(count);
 
-		sl::Array<Item>::Rwi srcRwi = src.rwi();
 		for (size_t i = 0; i < count; i++) {
-			srcRwi[i].m_key = keys[i];
-			srcRwi[i].m_serial = i;
+			src[i].m_key = keys[i];
+			src[i].m_serial = i;
 		}
 
 		sl::Array<Item> dst;
@@ -230,9 +227,8 @@ void run() {
 
 		keys.setCount(count);
 
-		sl::Array<size_t>::Rwi keyRwi = keys.rwi();
 		for (size_t i = 0; i < count; i++)
-			keyRwi[i] = (i * 37) % (limit + 1);
+			keys[i] = (i * 37) % (limit + 1);
 
 		runCase(keys.cp(), count, limit);
 	}

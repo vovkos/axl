@@ -263,7 +263,7 @@ HidDevice::open(
 	const sl::StringRef& serial
 ) {
 	char buffer[256];
-	sl::String_w serial_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w serial_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	serial_w = serial;
 	return open(vid, pid, serial_w);
 }

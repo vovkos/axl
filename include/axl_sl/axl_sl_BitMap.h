@@ -373,10 +373,10 @@ public:
 	}
 
 	BitMap(
-		rc::BufKind bufKind,
+		mem::StorageKind storageKind,
 		void* p,
 		size_t size
-	): m_map(bufKind, p, size) {}
+	): m_map(storageKind, p, size) {}
 
 	bool
 	operator == (const BitMap& src) const {
@@ -421,11 +421,6 @@ public:
 	void
 	move(BitMap&& src) {
 		m_map.move(std::move(src.m_map));
-	}
-
-	bool
-	forceCopy(const BitMap& src) {
-		return m_map.forceCopy(src.m_map) != -1;
 	}
 
 	bool

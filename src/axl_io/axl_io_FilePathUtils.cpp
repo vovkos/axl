@@ -63,7 +63,7 @@ bool
 getTempDir(sl::String* dir) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
-	sl::String_w dir_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w dir_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	bool result = getTempDir_w(&dir_w);
 	if (!result)
 		return false;
@@ -105,7 +105,7 @@ createTempFile(
 ) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
-	sl::String_w dir_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w dir_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	if (!dir.isEmpty())
 		dir_w = dir;
 	else if (!getTempDir_w(&dir_w))
@@ -195,7 +195,7 @@ getExeFilePath(sl::String* filePath) {
 	_NSGetExecutablePath(NULL, &size);
 
 	char buffer[256];
-	sl::Array<char> path(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<char> path(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	bool result = path.setCount(size);
 	if (!result)
 		return false;
@@ -219,7 +219,7 @@ bool
 doesFileExist(const sl::StringRef& fileName) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	fileName_w = fileName;
 	dword_t attributes = ::GetFileAttributesW(fileName_w);
 	return attributes != INVALID_FILE_ATTRIBUTES;
@@ -238,7 +238,7 @@ isDir(const sl::StringRef_w& fileName) {
 bool
 isDir(const sl::StringRef& fileName) {
 	char buffer[256];
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	fileName_w = fileName;
 	return isDir(fileName_w);
 }
@@ -246,7 +246,7 @@ isDir(const sl::StringRef& fileName) {
 bool
 ensureDirExists(const sl::StringRef& fileName) {
 	char buffer[256] = { 0 };
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	fileName_w = fileName;
 
 	if (fileName_w.isEmpty() || isDir(fileName_w))
@@ -343,8 +343,8 @@ getFullFilePath(
 ) {
 #if (_AXL_OS_WIN)
 	char buffer[2][256];
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer[0], sizeof(buffer[0]));
-	sl::String_w filePath_w(rc::BufKind_Stack, buffer[1], sizeof(buffer[1]));
+	sl::String_w fileName_w(mem::StorageKind_Transient, buffer[0], sizeof(buffer[0]));
+	sl::String_w filePath_w(mem::StorageKind_Transient, buffer[1], sizeof(buffer[1]));
 	fileName_w = fileName;
 
 	size_t bufferLength = ::GetFullPathNameW(fileName_w, 0, NULL, NULL);
@@ -385,7 +385,7 @@ getDir(
 ) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
-	sl::String_w filePath_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w filePath_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	filePath_w = filePath;
 
 	wchar_t drive_w[4] = { 0 };
@@ -420,7 +420,7 @@ getFileName(
 ) {
 #if (_AXL_OS_WIN)
 	char buffer[256];
-	sl::String_w filePath_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w filePath_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	filePath_w = filePath;
 
 	wchar_t name_w[1024] = { 0 };

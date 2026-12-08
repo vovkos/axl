@@ -148,7 +148,7 @@ public:
 	bool
 	setBufferLength(size_t length) {
 		char buffer[256];
-		sl::Array<C> data(rc::BufKind_Stack, buffer, sizeof(buffer));
+		sl::Array<C> data(mem::StorageKind_Transient, buffer, sizeof(buffer));
 		size_t dataLength = readAll(&data);
 		if (dataLength == -1)
 			return false;

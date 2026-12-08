@@ -304,14 +304,13 @@ public:
 		if (!result)
 			return false;
 
-		typename Array<T*>::Rwi rwi = array;
 		Iterator it = getHead();
 		for (size_t i = 0; i < this->m_count; i++, it++)
-			rwi[i] = it.getEntry();
+			array[i] = it.getEntry();
 
 		ASSERT(!it);
 
-		T** p = rwi.p();
+		T** p = array.p();
 		T** end = p + this->m_count;
 		std::sort(p, end, compare);
 

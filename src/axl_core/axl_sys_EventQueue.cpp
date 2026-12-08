@@ -85,14 +85,13 @@ EventQueue::multiWait(
 
 	Event event;
 	char buffer[256];
-	sl::Array<SyncWait> syncWaitArray(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<SyncWait> syncWaitArray(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	syncWaitArray.setCount(count); // never reallocated after this -- the queues link the entries
-	SyncWait* syncWaitTable = syncWaitArray.p();
 
 	bool isTriggered = false;
 	for (size_t i = 0; i < count; i++) {
 		EventQueueMultiWait* wait = &waitArray[i];
-		SyncWait* syncWait = &syncWaitTable[i];
+		SyncWait* syncWait = &syncWaitArray[i];
 		syncWait->m_mask = eventMask;
 		syncWait->m_event = NULL; // not linked
 
@@ -115,7 +114,7 @@ EventQueue::multiWait(
 	EventQueueMultiWait* resultWait = NULL;
 	for (size_t i = 0; i < count; i++) {
 		EventQueueMultiWait* wait = &waitArray[i];
-		SyncWait* syncWait = &syncWaitTable[i];
+		SyncWait* syncWait = &syncWaitArray[i];
 
 		EventQueue* queue = wait->m_queue;
 		queue->m_lock.lock();

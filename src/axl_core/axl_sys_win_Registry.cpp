@@ -79,7 +79,7 @@ RegKey::queryValue(
 	const sl::String_w& name
 ) {
 	char stackBuffer[512];
-	sl::Array<char> buffer(rc::BufKind_Stack, stackBuffer, sizeof(stackBuffer));
+	sl::Array<char> buffer(mem::StorageKind_Transient, stackBuffer, sizeof(stackBuffer));
 	bool result = queryValue(&buffer, name);
 	if (!result)
 		return false;
@@ -104,7 +104,7 @@ RegKey::queryValue(
 	const sl::String_w& name
 ) {
 	char stackBuffer[128];
-	sl::Array<char> buffer(rc::BufKind_Stack, stackBuffer, sizeof(stackBuffer));
+	sl::Array<char> buffer(mem::StorageKind_Transient, stackBuffer, sizeof(stackBuffer));
 	bool result = queryValue(&buffer, name);
 	if (!result)
 		return false;
@@ -122,7 +122,7 @@ RegKey::queryValue(
 	const sl::String_w& name
 ) {
 	char stackBuffer[128];
-	sl::Array<char> buffer(rc::BufKind_Stack, stackBuffer, sizeof(stackBuffer));
+	sl::Array<char> buffer(mem::StorageKind_Transient, stackBuffer, sizeof(stackBuffer));
 	bool result = queryValue(&buffer, name);
 	if (!result)
 		return false;

@@ -258,7 +258,7 @@ public:
 	bool
 	setPattern(const sl::StringRef& pattern) {
 		char buffer[256];
-		sl::String_utf32 pattern_utf32(rc::BufKind_Stack, buffer, sizeof(buffer));
+		sl::String_utf32 pattern_utf32(mem::StorageKind_Transient, buffer, sizeof(buffer));
 		return
 			pattern_utf32.copy(pattern) != -1 &&
 			setPattern(pattern_utf32);
@@ -275,9 +275,8 @@ public:
 			return false;
 
 		if (IsCaseFolded) {
-			typename Array<utf32_t>::Rwi rwi = this->m_pattern;
 			for (size_t i = 0; i < length; i++)
-				rwi[i] = CaseOp()(rwi[i]);
+				this->m_pattern[i] = CaseOp()(this->m_pattern[i]);
 		}
 
 		this->m_skipTables.build(this->m_pattern, length, Details::BadSkipTableSize);

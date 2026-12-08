@@ -90,7 +90,7 @@ testWinNetworkAdapterList() {
 	}
 
 	char buffer[256];
-	sl::Array<char> bufferArray(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<char> bufferArray(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	bufferArray.setCount(size);
 
 	IP_ADAPTER_INFO* ipAdapter = (IP_ADAPTER_INFO*)bufferArray.p();
@@ -5040,10 +5040,9 @@ testBase32() {
 	for (int i = 0; i < 500; i++) {
 		size_t size = rand() % 64 + 16;
 		source.setCount(size);
-		sl::Array<char>::Rwi rwi = source;
 
 		for (size_t j = 0; j < size; j++)
-			rwi[j] = (char)rand();
+			source[j] = (char)rand();
 
 		sl::String enc = enc::Base32Encoding::encode(source, size);
 		sl::Array<char> dec;
@@ -5071,10 +5070,9 @@ testBase64() {
 	for (int i = 0; i < 500; i++) {
 		size_t size = rand() % 64 + 16;
 		source.setCount(size);
-		sl::Array<char>::Rwi rwi = source;
 
 		for (size_t j = 0; j < size; j++)
-			rwi[j] = (char)rand();
+			source[j] = (char)rand();
 
 		sl::String enc = enc::Base64Encoding::encode(source, size);
 		sl::Array<char> dec;
@@ -6557,7 +6555,7 @@ void testSsl() {
 void
 exec(const sl::StringRef& commandLine) { // returns on failure only
 	char buffer[256];
-	sl::Array<char*> argv(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<char*> argv(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	sl::String string = commandLine;
 	size_t length = string.getLength();
@@ -10351,7 +10349,7 @@ testFenwickTree() {
 		size_t index = rand() % PageCount;
 		uint64_t delta = rand() % 4;
 		tree.addStat(index, delta);
-		model.rwi()[index] += delta;
+		model[index] += delta;
 	}
 #endif
 

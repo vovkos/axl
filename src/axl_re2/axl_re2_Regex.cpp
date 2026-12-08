@@ -50,9 +50,8 @@ buildRe2StringPieceArray(
 	size_t count
 ) {
 	array->setCount(count);
-	sl::Array<re2::StringPiece>::Rwi rwi = array->rwi();
 	for (size_t i = 0; i < count; i++)
-		rwi[i] = p[i] >> toRe2;
+		(*array)[i] = p[i] >> toRe2;
 }
 
 //..............................................................................
@@ -321,7 +320,7 @@ Regex::exec(
 		state->m_match.reset();
 
 	char buffer[256];
-	sl::Array<re2::StringPiece> chunkTable_re2(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<re2::StringPiece> chunkTable_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	buildRe2StringPieceArray(&chunkTable_re2, chunkTable_axl, chunkCount);
 
 	return (ExecResult)m_impl->exec(
@@ -355,7 +354,7 @@ Regex::execEof(
 		state->m_match.reset();
 
 	char buffer[256];
-	sl::Array<re2::StringPiece> chunkTable_re2(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<re2::StringPiece> chunkTable_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	buildRe2StringPieceArray(&chunkTable_re2, chunkTable_axl, chunkCount);
 
 	return (ExecResult)m_impl->exec_eof(
@@ -377,7 +376,7 @@ Regex::captureSubmatchesImpl(
 	size_t count
 ) const {
 	char buffer[256];
-	sl::Array<StringPiece> submatchArray_re2(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<StringPiece> submatchArray_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	submatchArray_re2.setCount(count);
 
 	StringPiece matchText_re2 = matchText_axl >> toRe2;

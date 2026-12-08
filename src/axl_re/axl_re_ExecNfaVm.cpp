@@ -30,7 +30,7 @@ ExecNfaVmBase::Thread::openCapture(
 	if (captureId >= m_capturePosArray.getCount())
 		m_capturePosArray.setCount(captureId + 1);
 
-	MatchPos& pos = m_capturePosArray.rwi()[captureId];
+	MatchPos& pos = m_capturePosArray[captureId];
 	pos.m_offset = offset;
 	pos.m_endOffset = offset;
 }
@@ -42,7 +42,7 @@ ExecNfaVmBase::Thread::closeCapture(
 ) {
 	ASSERT(captureId < m_capturePosArray.getCount());
 	AXL_RE_TRACE_CAPTURE("%p: close capture(%d)\n", offset, captureId);
-	m_capturePosArray.rwi()[captureId].m_endOffset = offset;
+	m_capturePosArray[captureId].m_endOffset = offset;
 }
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .

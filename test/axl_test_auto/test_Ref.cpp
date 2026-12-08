@@ -96,7 +96,7 @@ run_Buf() {
 	arr.setCount(10);
 
 	sl::Array<uchar_t> arr2 = arr;
-	arr2.rwi()[0] = 10;
+	arr2[0] = 10;
 
 #if (_AXL_OS_WIN)
 	rc::Buf<DCB, DcbGetSize> dcb;
@@ -127,7 +127,7 @@ run_Buf() {
 	//b2 = b1;
 
 	size_t bufSize = sizeof(Point) + sizeof(rc::BufHdr);
-	PointBuf point(rc::BufKind_Stack, _alloca(bufSize), bufSize);
+	PointBuf point(mem::StorageKind_Transient, _alloca(bufSize), bufSize);
 	point.createBuffer();
 
 	PointBuf point2 = point;
@@ -142,7 +142,7 @@ run_Buf() {
 	printf("point2: %d, %d\n", point2->x, point2->y);
 
 	char buf[80];
-	sl::String string(rc::BufKind_Stack, buf, sizeof(buf));
+	sl::String string(mem::StorageKind_Transient, buf, sizeof(buf));
 
 	string.format("hui %d %d %d", 1, 2, 3);
 	string.append("govno");

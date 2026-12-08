@@ -310,7 +310,7 @@ inline
 bool
 isSymbolicLink(const sl::StringRef& fileName) {
 	char buffer[256];
-	sl::String_w fileName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	fileName_w = fileName;
 	return win::isSymbolicLink(fileName_w);
 }
@@ -322,7 +322,7 @@ getSymbolicLinkTarget(
 	const sl::StringRef& linkName
 ) {
 	char buffer[256];
-	sl::String_w linkName_w(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String_w linkName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
 	sl::String_w targetName_w;
 	linkName_w = linkName;
 	bool result = win::getSymbolicLinkTarget(&targetName_w, linkName_w);

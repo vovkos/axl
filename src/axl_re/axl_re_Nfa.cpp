@@ -241,7 +241,7 @@ NfaState::print(FILE* file) const {
 	fprintf(file, "%02d: ", m_id);
 
 	char buffer[256];
-	sl::String string(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::String string(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	switch (m_stateKind) {
 	case NfaStateKind_Accept:
@@ -334,18 +334,17 @@ template <
 void
 NfaStateSet::buildClosureImpl(uint_t anchors) {
 	char buffer[256];
-	sl::Array<const NfaState*> stack(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<const NfaState*> stack(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	if (IsReverse()()) // order doesn't matter
-		stack.copy(m_array);
+		stack = m_array;
 	else {
 		// push to stack in inversed order so that we pop in correct order
 
 		size_t count = m_array.getCount();
 		stack.setCount(count);
-		sl::Array<const NfaState*>::Rwi rwi = stack;
 		for (size_t i = 0, j = count - 1; i < count; i++, j--)
-			rwi[i] = m_array[j];
+			stack[i] = m_array[j];
 	}
 
 	m_closureKind = UseAnchors()() ?

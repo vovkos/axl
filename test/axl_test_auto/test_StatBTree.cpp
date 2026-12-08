@@ -566,7 +566,7 @@ testModify(size_t elementCount) {
 		it.addStat(SpanStat(span));
 		*it = span; // the value is writable straight through the iterator
 
-		reference.rwi()[index] = span;
+		reference[index] = span;
 		verifyTree(tree, reference);
 	}
 
@@ -577,7 +577,7 @@ testModify(size_t elementCount) {
 
 	for (size_t i = 0; i < elementCount; i++) {
 		getIteratorAt(tree, i)->m_id += 1000;
-		reference.rwi()[i].m_id += 1000;
+		reference[i].m_id += 1000;
 	}
 
 	SpanStat after = tree.getFullStat();
@@ -627,7 +627,7 @@ testModifySubStat(size_t elementCount) {
 		it.addSubStat(LineStat(newLines));
 		it->m_lineCount = newLines; // the payload follows the stat
 
-		reference.rwi()[index].m_lineCount = newLines;
+		reference[index].m_lineCount = newLines;
 		verifyTree(tree, reference);
 		AXL_TEST_ASSERT(tree.template getFullSubStat<CharStat>().m_value == charTotal);
 	}
@@ -646,7 +646,7 @@ testModifySubStat(size_t elementCount) {
 		it.addSubStat(CharStat(newChars));
 		it->m_charCount = newChars;
 
-		reference.rwi()[index].m_charCount = newChars;
+		reference[index].m_charCount = newChars;
 		verifyTree(tree, reference);
 		AXL_TEST_ASSERT(tree.template getFullSubStat<LineStat>().m_value == lineTotal);
 	}

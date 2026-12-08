@@ -276,10 +276,10 @@ test_Scalar() {
 	}
 
 	tree.addStat(3, 7);
-	reference.rwi()[3] += 7;
+	reference[3] += 7;
 
 	tree.subStat(3, 5);
-	reference.rwi()[3] -= 5;
+	reference[3] -= 5;
 
 	uint64_t total = 0;
 	for (size_t i = 0; i < ElementCount; i++) {
@@ -382,7 +382,7 @@ test_Randomized() {
 		size_t index = lcg(&seed) % ElementCount;
 		Counters delta(lcg(&seed) % 8, lcg(&seed) % 4);
 		tree.addStat(index, delta);
-		reference.rwi()[index] += delta;
+		reference[index] += delta;
 
 		if ((i & 0xff) == 0)
 			verifyTree(tree, reference);
@@ -413,7 +413,7 @@ test_InterleavedAppendAddStat() {
 		size_t index = lcg(&seed) % reference.getCount();
 		Counters delta(lcg(&seed) % 4, lcg(&seed) % 3);
 		tree.addStat(index, delta);
-		reference.rwi()[index] += delta;
+		reference[index] += delta;
 
 		if ((i & 0x3f) == 0)
 			verifyTree(tree, reference);
@@ -494,7 +494,7 @@ test_SubStatDelta() {
 		uint64_t delta = lcg(&seed) % 8;
 
 		tree.addSubStat(index, LineCount(delta));
-		reference.rwi()[index].m_lineCount += delta;
+		reference[index].m_lineCount += delta;
 
 		// shrink it back down by no more than what's there (unsigned counters)
 
@@ -503,7 +503,7 @@ test_SubStatDelta() {
 			0;
 
 		tree.subSubStat(index, LineCount(back));
-		reference.rwi()[index].m_lineCount -= back;
+		reference[index].m_lineCount -= back;
 
 		if ((i & 0x3f) == 0)
 			verifyTree(tree, reference);
@@ -518,14 +518,14 @@ test_SubStatDelta() {
 		uint64_t delta = lcg(&seed) % 4;
 
 		tree.addSubStat(index, ZoneCount(delta));
-		reference.rwi()[index].m_zoneCount += delta;
+		reference[index].m_zoneCount += delta;
 
 		uint64_t back = reference[index].m_zoneCount ?
 			lcg(&seed) % reference[index].m_zoneCount :
 			0;
 
 		tree.subSubStat(index, ZoneCount(back));
-		reference.rwi()[index].m_zoneCount -= back;
+		reference[index].m_zoneCount -= back;
 
 		if ((i & 0x3f) == 0)
 			verifyTree(tree, reference);

@@ -707,7 +707,7 @@ testModify(size_t elementCount) {
 		it->addStat(ItemStat(item));
 		it->m_value = item; // no propagation at all -- the value carries no stat
 
-		reference.rwi()[index] = item;
+		reference[index] = item;
 
 		verifyTree<ItemTree, ItemStat, Item>(tree, reference);
 	}
@@ -721,7 +721,7 @@ testModify(size_t elementCount) {
 		it->subStat(ItemStat(reference[i]));
 		it->m_value = item;
 
-		reference.rwi()[i] = item;
+		reference[i] = item;
 		verifyTree<ItemTree, ItemStat, Item>(tree, reference);
 	}
 
@@ -766,7 +766,7 @@ testModifySubStat(size_t elementCount) {
 		it->addSubStat(LineStat(newLines));
 		it->m_value.m_lineCount = newLines; // the payload follows the stat
 
-		reference.rwi()[index].m_lineCount = newLines;
+		reference[index].m_lineCount = newLines;
 
 		verifyTree<ItemTree, ItemStat, Item>(tree, reference);
 		AXL_TEST_ASSERT(tree.getFullSubStat<CharStat>() == charTotal);
@@ -785,7 +785,7 @@ testModifySubStat(size_t elementCount) {
 		it->addSubStat(CharStat(newChars));
 		it->m_value.m_charCount = newChars;
 
-		reference.rwi()[index].m_charCount = newChars;
+		reference[index].m_charCount = newChars;
 
 		verifyTree<ItemTree, ItemStat, Item>(tree, reference);
 		AXL_TEST_ASSERT(tree.getFullSubStat<LineStat>() == lineTotal);

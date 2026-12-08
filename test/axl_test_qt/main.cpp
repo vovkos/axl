@@ -920,18 +920,16 @@ void testArrayPerf(const char* typeName) {
 
 //		sl::Array<T> v2 = v;
 
-		typename sl::Array<T>::Rwi rwi = v;
 		size_t n = v.getCount();
 		for (size_t j = 0; j < n; j++)
-			rwi[j] = j;
+			v[j] = j;
 
 		f.write(v, v.getCount());
 
 		v.setCount(ElementCount2);
 		n = v.getCount();
-		rwi = v;
 		for (size_t j = 0; j < n; j++)
-			rwi[j] = j;
+			v[j] = j;
 
 		f.write(v, v.getCount());
 	}

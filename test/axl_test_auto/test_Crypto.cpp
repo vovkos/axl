@@ -25,7 +25,7 @@ generateEcProductKey(
 	size_t hyphenDistance = 6
 ) {
 	char buffer[256];
-	sl::Array<char> signature(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<char> signature(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	cry::EcKey ecKey(ecKey0);
 
@@ -56,7 +56,7 @@ verifyEcProductKey(
 	const sl::StringRef& productKey
 ) {
 	char buffer[256];
-	sl::Array<char> signature(rc::BufKind_Stack, buffer, sizeof(buffer));
+	sl::Array<char> signature(mem::StorageKind_Transient, buffer, sizeof(buffer));
 
 	cry::EcKey ecKey(ecKey0);
 

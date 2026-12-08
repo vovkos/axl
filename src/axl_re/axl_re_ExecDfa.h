@@ -42,8 +42,7 @@ public:
 
 	virtual
 	~ExecDfaBase() {
-		if (m_prevEngine)
-			delete m_prevEngine;
+		delete m_prevEngine;
 	}
 
 	size_t
