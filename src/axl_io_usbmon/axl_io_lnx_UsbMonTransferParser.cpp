@@ -58,6 +58,7 @@ UsbMonTransferParser::parseHeader(
 
 	switch (transferType) {
 		bool result;
+		int numdesc;
 		size_t isoDescTableSize;
 
 	case LIBUSB_TRANSFER_TYPE_CONTROL:
@@ -66,7 +67,8 @@ UsbMonTransferParser::parseHeader(
 		break;
 
 	case LIBUSB_TRANSFER_TYPE_ISOCHRONOUS:
-		m_hdr.m_isoHdr.m_packetCount = m_buffer.m_monHdr.s.iso.numdesc;
+		numdesc = m_buffer.m_monHdr.s.iso.numdesc;
+		m_hdr.m_isoHdr.m_packetCount = numdesc <= 0 ? 0 : AXL_MIN(numdesc, usbmon::ISODESC_MAX);
 		m_hdr.m_isoHdr.m_errorCount = m_buffer.m_monHdr.s.iso.error_count;
 
 		result = m_isoPacketArray.setCountZeroConstruct(m_hdr.m_isoHdr.m_packetCount);
@@ -100,7 +102,7 @@ UsbMonTransferParser::parseIsoPacketTable(
 	ASSERT(
 		m_state == UsbMonTransferParserState_IncompleteIsoPacketArray &&
 		m_hdr.m_transferType == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS &&
-		m_isoPacketIdx < m_hdr.m_isoHdr.m_packetCount
+		m_isoPacketIdx <= m_hdr.m_isoHdr.m_packetCount
 	);
 
 	const char* p = (char*)p0;

@@ -35,7 +35,8 @@ typedef uint64_t u64;
 //..............................................................................
 
 enum {
-	SETUP_LEN = 8,
+	SETUP_LEN   = 8,
+	ISODESC_MAX = 128,
 };
 
 struct mon_bin_hdr {
