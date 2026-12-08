@@ -127,7 +127,7 @@ struct StatBTreeNodeBase: public StatBTreeNodeRoot<
 		ASSERT(slot < this->m_count);
 
 		Child* p = m_childArray + slot;
-		ArrayDetails<Child>::copy(p, p + 1, this->m_count - slot - 1);
+		ArrayDetails<Child>::move(p, p + 1, this->m_count - slot - 1);
 		this->m_count--;
 	}
 
@@ -139,7 +139,7 @@ struct StatBTreeNodeBase: public StatBTreeNodeRoot<
 		ASSERT(slot <= this->m_count && this->m_count < Fanout);
 
 		Child* p = m_childArray + slot;
-		ArrayDetails<Child>::copy(p + 1, p, this->m_count - slot);
+		ArrayDetails<Child>::move(p + 1, p, this->m_count - slot);
 		*p = child;
 		this->m_count++;
 	}
@@ -147,7 +147,7 @@ struct StatBTreeNodeBase: public StatBTreeNodeRoot<
 	void
 	insert(
 		size_t slot,
-		const T* src,
+		T* src,
 		size_t srcSlot,
 		size_t count
 	) {
@@ -158,8 +158,8 @@ struct StatBTreeNodeBase: public StatBTreeNodeRoot<
 		);
 
 		Child* p = m_childArray + slot;
-		ArrayDetails<Child>::copy(p + count, p, this->m_count - slot);
-		ArrayDetails<Child>::copy(p, src->m_childArray + srcSlot, count);
+		ArrayDetails<Child>::move(p + count, p, this->m_count - slot);
+		ArrayDetails<Child>::move(p, src->m_childArray + srcSlot, count);
 		this->m_count += count;
 	}
 
@@ -221,7 +221,7 @@ struct StatBTreeNode: StatBTreeNodeBase<
 	void
 	insert(
 		size_t slot,
-		const StatBTreeNode* src,
+		StatBTreeNode* src,
 		size_t srcSlot,
 		size_t count = 1
 	) {
@@ -284,10 +284,10 @@ struct StatBTreeLeaf:
 
 	void
 	remove(size_t slot) {
-		size_t copyCount = this->m_count - slot - 1; // before Node::remove updates m_count
+		size_t moveCount = this->m_count - slot - 1; // before Node::remove updates m_count
 		NodeBase::remove(slot);
 		Value* p = m_valueArray + slot;
-		ArrayDetails<Value>::copy(p, p + 1, copyCount);
+		ArrayDetails<Value>::move(p, p + 1, moveCount);
 	}
 
 	void
@@ -295,25 +295,25 @@ struct StatBTreeLeaf:
 		size_t slot,
 		StatArg stat
 	) {
-		size_t copyCount = this->m_count - slot; // before Node::insert updates m_count
+		size_t moveCount = this->m_count - slot; // before Node::insert updates m_count
 		NodeBase::insert(slot, stat);
 		Value* p = m_valueArray + slot;
-		ArrayDetails<Value>::copy(p + 1, p, copyCount);
+		ArrayDetails<Value>::move(p + 1, p, moveCount);
 		*p = Value();
 	}
 
 	void
 	insert(
 		size_t slot,
-		const StatBTreeLeaf* src,
+		StatBTreeLeaf* src,
 		size_t srcSlot,
 		size_t count = 1
 	) {
-		size_t copyCount = this->m_count - slot; // before Node::insert updates m_count
+		size_t moveCount = this->m_count - slot; // before Node::insert updates m_count
 		NodeBase::insert(slot, src, srcSlot, count);
 		Value* p = m_valueArray + slot;
-		ArrayDetails<Value>::copy(p + count, p, copyCount);
-		ArrayDetails<Value>::copy(p, src->m_valueArray + srcSlot, count);
+		ArrayDetails<Value>::move(p + count, p, moveCount);
+		ArrayDetails<Value>::move(p, src->m_valueArray + srcSlot, count);
 	}
 };
 
