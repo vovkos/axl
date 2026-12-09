@@ -131,6 +131,7 @@ set(
 	${AXL_INC_DIR}/axl_sl/axl_sl_SimpleSingleton.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_Array.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_ArrayDetails.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_RcArray.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_AutoPtrArray.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BinTree.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BinTreeBase.h

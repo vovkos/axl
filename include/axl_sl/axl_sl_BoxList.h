@@ -181,7 +181,7 @@ public:
 	copy(const L& list) {
 		this->clear();
 
-		typename L::Iterator it = list.getHead();
+		typename L::ConstIterator it = list.getHead();
 		for (; it; it++)
 			insertTail(*it);
 	}

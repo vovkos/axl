@@ -25,6 +25,18 @@ template <
 >
 class Array;
 
+template <
+	typename T,
+	typename Details0
+>
+class RcArrayRef;
+
+template <
+	typename T,
+	typename Details0
+>
+class RcArray;
+
 //..............................................................................
 
 // read-only view (pointer + count); never owns the elements
@@ -68,9 +80,13 @@ public:
 	// a view of a temporary array would dangle
 
 	ArrayRef(Array<T, Details0>&& src) = delete;
+	ArrayRef(RcArrayRef<T, Details0>&& src) = delete;
 
 	ArrayRef&
 	operator = (Array<T, Details0>&& src) = delete;
+
+	ArrayRef&
+	operator = (RcArrayRef<T, Details0>&& src) = delete;
 
 	operator const T* () const {
 		return m_p;
@@ -143,6 +159,8 @@ template <
 	typename Details0 = ArrayDetails<T>
 >
 class Array: public ArrayRef<T, Details0> {
+	friend class RcArray<T, Details0>; // takes over the buffer
+
 public:
 	typedef sl::ArrayRef<T, Details0> ArrayRef;
 

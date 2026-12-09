@@ -26,6 +26,7 @@
 #include "axl_sl_StatBinTree.h"
 #include "axl_sl_StatRbTree.h"
 #include "axl_sl_BoxList.h"
+#include "axl_sl_RcArray.h"
 #include "axl_sl_BitMap.h"
 #include "axl_sl_Packer.h"
 #include "axl_sl_Unpacker.h"
