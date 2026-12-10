@@ -362,8 +362,8 @@ template <
 	typename Details
 >
 RcArray<T, Details>
-moveToRcArray(Array<T, Details>* src) {
-	return RcArray<T, Details>(std::move(*src));
+moveToRcArray(Array<T, Details>&& src) {
+	return RcArray<T, Details>(std::move(src));
 }
 
 //..............................................................................
