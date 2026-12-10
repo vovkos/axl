@@ -17,7 +17,7 @@
 
 #if (_AXL_OS_WIN)
 #	include "axl_sys_win_Library.h"
-#	include "axl_sl_String.h"
+#	include "axl_sl_SmallString.h"
 #elif (_AXL_OS_POSIX)
 #	include "axl_sys_psx_DynamicLib.h"
 #endif
@@ -41,8 +41,7 @@ public:
 
 	bool
 	open(const sl::StringRef& fileName) {
-		char buffer[256];
-		sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
+		sl::SmallString_w fileName_w;
 		fileName_w = fileName;
 
 		return m_library.loadLibrary(fileName_w);

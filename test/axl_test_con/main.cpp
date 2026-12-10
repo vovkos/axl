@@ -89,8 +89,7 @@ testWinNetworkAdapterList() {
 		return;
 	}
 
-	char buffer[256];
-	sl::Array<char> bufferArray(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<char> bufferArray;
 	bufferArray.setCount(size);
 
 	IP_ADAPTER_INFO* ipAdapter = (IP_ADAPTER_INFO*)bufferArray.p();
@@ -6554,8 +6553,7 @@ void testSsl() {
 
 void
 exec(const sl::StringRef& commandLine) { // returns on failure only
-	char buffer[256];
-	sl::Array<char*> argv(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<char*> argv;
 
 	sl::String string = commandLine;
 	size_t length = string.getLength();

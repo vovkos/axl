@@ -15,7 +15,6 @@
 
 // axl
 
-#include "axl_sl_Array.h"
 #include "axl_sl_HashTable.h"
 #include "axl_sl_RobinHashTable.h"
 #include "axl_sl_QuadraticHashTable.h"
@@ -30,7 +29,6 @@
 #include "axl_sl_SmallArray.h"
 #include "axl_sl_SmallString.h"
 #include "axl_sl_SmallBitMap.h"
-#include "axl_sl_BitMap.h"
 #include "axl_sl_Packer.h"
 #include "axl_sl_Unpacker.h"
 #include "axl_sl_HandleTable.h"

@@ -14,6 +14,8 @@
 #include "axl_re_Pch.h"
 
 #include "axl_sl_CallOnce.h"
+#include "axl_sl_SmallArray.h"
+#include "axl_sl_SmallString.h"
 #include "axl_enc_EscapeEncoding.h"
 #include "axl_enc_HexEncoding.h"
 

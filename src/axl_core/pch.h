@@ -12,6 +12,8 @@
 #pragma once
 
 #include "axl_g_Pch.h"
+#include "axl_sl_SmallArray.h"
+#include "axl_sl_SmallString.h"
 
 #if (_AXL_OS_WIN)
 #	include "axl_sys_win_SetupApiPch.h"

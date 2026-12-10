@@ -24,8 +24,7 @@ generateEcProductKey(
 	const sl::StringRef& userName,
 	size_t hyphenDistance = 6
 ) {
-	char buffer[256];
-	sl::Array<char> signature(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<char> signature;
 
 	cry::EcKey ecKey(ecKey0);
 
@@ -55,8 +54,7 @@ verifyEcProductKey(
 	const sl::StringRef& userName,
 	const sl::StringRef& productKey
 ) {
-	char buffer[256];
-	sl::Array<char> signature(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<char> signature;
 
 	cry::EcKey ecKey(ecKey0);
 

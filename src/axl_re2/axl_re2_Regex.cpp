@@ -319,8 +319,7 @@ Regex::exec(
 	if (state->m_match)
 		state->m_match.reset();
 
-	char buffer[256];
-	sl::Array<re2::StringPiece> chunkTable_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<re2::StringPiece> chunkTable_re2;
 	buildRe2StringPieceArray(&chunkTable_re2, chunkTable_axl, chunkCount);
 
 	return (ExecResult)m_impl->exec(
@@ -353,8 +352,7 @@ Regex::execEof(
 	if (state->m_match)
 		state->m_match.reset();
 
-	char buffer[256];
-	sl::Array<re2::StringPiece> chunkTable_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<re2::StringPiece> chunkTable_re2;
 	buildRe2StringPieceArray(&chunkTable_re2, chunkTable_axl, chunkCount);
 
 	return (ExecResult)m_impl->exec_eof(
@@ -375,8 +373,7 @@ Regex::captureSubmatchesImpl(
 	Capture* submatchArray_axl,
 	size_t count
 ) const {
-	char buffer[256];
-	sl::Array<StringPiece> submatchArray_re2(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<StringPiece> submatchArray_re2;
 	submatchArray_re2.setCount(count);
 
 	StringPiece matchText_re2 = matchText_axl >> toRe2;

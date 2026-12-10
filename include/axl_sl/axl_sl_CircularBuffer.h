@@ -13,7 +13,7 @@
 
 #define _AXL_SL_CIRCULARBUFFER_H
 
-#include "axl_sl_Array.h"
+#include "axl_sl_SmallArray.h"
 
 namespace axl {
 namespace sl {
@@ -147,8 +147,7 @@ public:
 
 	bool
 	setBufferLength(size_t length) {
-		char buffer[256];
-		sl::Array<C> data(mem::StorageKind_Transient, buffer, sizeof(buffer));
+		sl::SmallArray<C> data;
 		size_t dataLength = readAll(&data);
 		if (dataLength == -1)
 			return false;

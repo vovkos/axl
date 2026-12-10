@@ -15,7 +15,7 @@
 
 #include "axl_sl_BoyerMooreDetails.h"
 #include "axl_sl_BoyerMooreState.h"
-#include "axl_sl_String.h"
+#include "axl_sl_SmallString.h"
 
 namespace axl {
 namespace sl {
@@ -257,8 +257,7 @@ public:
 
 	bool
 	setPattern(const sl::StringRef& pattern) {
-		char buffer[256];
-		sl::String_utf32 pattern_utf32(mem::StorageKind_Transient, buffer, sizeof(buffer));
+		sl::SmallString_utf32 pattern_utf32;
 		return
 			pattern_utf32.copy(pattern) != -1 &&
 			setPattern(pattern_utf32);

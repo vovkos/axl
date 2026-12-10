@@ -84,8 +84,7 @@ EventQueue::multiWait(
 	eventMask |= EventQueueEvent_Closed; // always respect close
 
 	Event event;
-	char buffer[256];
-	sl::Array<SyncWait> syncWaitArray(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<SyncWait> syncWaitArray;
 	syncWaitArray.setCount(count); // never reallocated after this -- the queues link the entries
 
 	bool isTriggered = false;

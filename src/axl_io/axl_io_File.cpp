@@ -49,8 +49,7 @@ File::open(
 	if (flags & FileFlag_Asynchronous)
 		flagsAttributes |= FILE_FLAG_OVERLAPPED;
 
-	char buffer[256];
-	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w fileName_w;
 	fileName_w = fileName;
 
 	bool result = m_file.create(

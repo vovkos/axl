@@ -12,7 +12,7 @@
 #pragma once
 
 #include "axl_sl_Handle.h"
-#include "axl_sl_String.h"
+#include "axl_sl_SmallString.h"
 #include "axl_sl_List.h"
 #include "axl_sl_BoxList.h"
 #include "axl_sl_Array.h"

@@ -21,8 +21,7 @@ namespace win {
 
 bool
 verifyTrustFile(const sl::StringRef& fileName) {
-	char buffer[256];
-	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w fileName_w;
 	return verifyTrustFile(fileName_w);
 }
 

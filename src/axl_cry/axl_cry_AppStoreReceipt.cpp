@@ -536,8 +536,7 @@ verifyAppStoreReceipt(
 	if (flags & VerifyAppStoreReceiptFlag_SkipHashCheck)
 		return true;
 
-	char buffer[256];
-	sl::Array<char> message(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<char> message;
 	message.append((char*)computerGuid, computerGuidSize);
 	message.append(receipt->m_opaque, receipt->m_opaque.getCount());
 	message.append(receipt->m_rawBundleId, receipt->m_rawBundleId.getCount());

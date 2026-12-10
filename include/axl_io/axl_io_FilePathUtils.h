@@ -309,8 +309,7 @@ getSystemDir() {
 inline
 bool
 isSymbolicLink(const sl::StringRef& fileName) {
-	char buffer[256];
-	sl::String_w fileName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w fileName_w;
 	fileName_w = fileName;
 	return win::isSymbolicLink(fileName_w);
 }
@@ -321,8 +320,7 @@ getSymbolicLinkTarget(
 	sl::String* targetName,
 	const sl::StringRef& linkName
 ) {
-	char buffer[256];
-	sl::String_w linkName_w(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w linkName_w;
 	sl::String_w targetName_w;
 	linkName_w = linkName;
 	bool result = win::getSymbolicLinkTarget(&targetName_w, linkName_w);

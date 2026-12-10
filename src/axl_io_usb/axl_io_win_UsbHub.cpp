@@ -93,8 +93,7 @@ UsbHub::getConfigurationDescriptor(
 	)
 		return err::fail("invalid USB_CONFIGURATION_DESCRIPTOR");
 
-	char buffer2[256];
-	sl::Array<char> descriptorBuffer(mem::StorageKind_Transient, buffer2, sizeof(buffer2));
+	sl::SmallArray<char> descriptorBuffer;
 
 	descriptorBuffer.setCount(offset + configDesc->wTotalLength);
 
@@ -182,8 +181,7 @@ UsbHubDb::getUsbHub(sys::win::DeviceInfo* deviceInfo) {
 	if (!result)
 		return err::fail<UsbHub*>(NULL, "can't find SP_DEVINFO_DATA of the device's parent");
 
-	char buffer[256];
-	sl::String_w path(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w path;
 	SP_DEVICE_INTERFACE_DATA ifaceData = { 0 };
 	ifaceData.cbSize = sizeof(SP_DEVICE_INTERFACE_DATA);
 

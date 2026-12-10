@@ -12,6 +12,8 @@
 #pragma once
 
 #include "axl_io_UsbPch.h"
+#include "axl_sl_SmallArray.h"
+#include "axl_sl_SmallString.h"
 
 #if (_AXL_OS_WIN)
 #	include "axl_sys_win_DeviceInfo.h"

@@ -27,8 +27,7 @@ Serial::open(
 ) {
 	close();
 
-	char buffer[256];
-	sl::String_w deviceName(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString_w deviceName;
 	deviceName = L"\\\\.\\";
 
 	if (name.isPrefix("\\\\.\\"))

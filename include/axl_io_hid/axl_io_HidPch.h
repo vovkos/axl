@@ -18,7 +18,7 @@
 #	include <hidapi/hidapi_winapi.h>
 #endif
 
-#include "axl_sl_String.h"
+#include "axl_sl_SmallString.h"
 #include "axl_sl_List.h"
 #include "axl_sl_Array.h"
 #include "axl_sl_HashTable.h"

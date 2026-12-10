@@ -240,8 +240,7 @@ void
 NfaState::print(FILE* file) const {
 	fprintf(file, "%02d: ", m_id);
 
-	char buffer[256];
-	sl::String string(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallString string;
 
 	switch (m_stateKind) {
 	case NfaStateKind_Accept:
@@ -333,8 +332,7 @@ template <
 >
 void
 NfaStateSet::buildClosureImpl(uint_t anchors) {
-	char buffer[256];
-	sl::Array<const NfaState*> stack(mem::StorageKind_Transient, buffer, sizeof(buffer));
+	sl::SmallArray<const NfaState*> stack;
 
 	if (IsReverse()()) // order doesn't matter
 		stack = m_array;
