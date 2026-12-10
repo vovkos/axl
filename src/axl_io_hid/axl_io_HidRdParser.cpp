@@ -218,7 +218,7 @@ HidRdParser::finalizeReportField(
 	size_t bitCount = m_itemTable[HidRdItemId_ReportSize] * m_itemTable[HidRdItemId_ReportCount];
 
 	HidReportField* field = new HidReportField;
-	*(HidRdItemTable*)field = m_itemTable;
+	m_itemTable.moveLocals(field);
 	field->m_report = m_report;
 	field->m_usagePage = getUsagePage();
 	field->m_valueFlags = valueFlags;
@@ -228,8 +228,6 @@ HidRdParser::finalizeReportField(
 	getCollection()->m_fieldArray.append(field);
 	m_report->m_fieldArray.append(field);
 	m_report->m_bitCount += bitCount;
-
-	m_itemTable.resetLocals();
 }
 
 //..............................................................................

@@ -209,6 +209,9 @@ public:
 
 	void
 	resetUsages();
+
+	void
+	moveLocals(HidRdItemTable* dst);
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
@@ -248,6 +251,15 @@ HidRdItemTable::resetUsages() {
 	memset(&m_table[HidRdItemId_Usage], 0, sizeof(uint32_t) * (HidRdItemId_UsageMaximum + 1 - HidRdItemId_Usage));
 	m_auxUsageTable.clear();
 	m_mask &= ~HidRdItemMask_AllUsages;
+}
+
+inline
+void
+HidRdItemTable::moveLocals(HidRdItemTable* dst) {
+	memcpy(dst->m_table, m_table, sizeof(m_table));
+	dst->m_auxUsageTable = std::move(m_auxUsageTable);
+	dst->m_mask = m_mask;
+	resetLocals();
 }
 
 //..............................................................................
