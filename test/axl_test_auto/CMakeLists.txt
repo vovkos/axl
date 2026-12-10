@@ -36,6 +36,9 @@ set(
 	test_RangeTree.cpp
 	test_RbTree.cpp
 	test_RcArray.cpp
+	test_SmallArray.cpp
+	test_SmallBitMap.cpp
+	test_SmallString.cpp
 	test_Ref.cpp
 	test_QuadraticHashTable.cpp
 	test_RobinHashTable.cpp

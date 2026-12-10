@@ -132,11 +132,13 @@ set(
 	${AXL_INC_DIR}/axl_sl/axl_sl_Array.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_ArrayDetails.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_RcArray.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_SmallArray.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_AutoPtrArray.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BinTree.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BinTreeBase.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BitIdx.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BitMap.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_SmallBitMap.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BoyerMooreFind.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BoyerMooreState.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_BoyerMooreSkipTables.h
@@ -171,6 +173,7 @@ set(
 	${AXL_INC_DIR}/axl_sl/axl_sl_StatBinTree.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_StatRbTree.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_String.h
+	${AXL_INC_DIR}/axl_sl/axl_sl_SmallString.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_StringDetails.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_StringHashTable.h
 	${AXL_INC_DIR}/axl_sl/axl_sl_Unpacker.h
