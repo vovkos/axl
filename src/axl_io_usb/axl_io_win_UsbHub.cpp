@@ -35,6 +35,8 @@ UsbHub::getDescriptorImpl(
 	ushort_t length
 ) const {
 	USB_DESCRIPTOR_REQUEST* req = (USB_DESCRIPTOR_REQUEST*)p;
+	req->SetupPacket.bmRequest = 0x80;
+	req->SetupPacket.bRequest = USB_REQUEST_GET_DESCRIPTOR;
 	req->SetupPacket.wValue = value;
 	req->SetupPacket.wIndex = index;
 	req->SetupPacket.wLength = length;
@@ -53,18 +55,27 @@ UsbHub::getDescriptorImpl(
 		&actualSize
 	);
 
-	return result ? actualSize : -1;
+	if (!result)
+		return -1;
+
+	if (actualSize < offset)
+		return err::fail<size_t>(-1, "invalid USB_DESCRIPTOR_REQUEST");
+
+	return actualSize;
 }
 
 bool
 UsbHub::getConfigurationDescriptor(
-	sl::Array<char>* descriptor,
+	sl::RcArray<char>* descriptor,
 	uint_t port
 ) const {
-	char buffer0[sizeof(USB_DESCRIPTOR_REQUEST) + sizeof(USB_CONFIGURATION_DESCRIPTOR)] = { 0 };
+	char buffer[
+		sizeof(USB_DESCRIPTOR_REQUEST) +
+		sizeof(USB_CONFIGURATION_DESCRIPTOR)
+	] = { 0 };
 
 	size_t result = getDescriptorImpl(
-		buffer0,
+		buffer,
 		port,
 		USB_CONFIGURATION_DESCRIPTOR_TYPE << 8,
 		0,
@@ -74,30 +85,31 @@ UsbHub::getConfigurationDescriptor(
 	if (result == -1)
 		return false;
 
-	USB_CONFIGURATION_DESCRIPTOR* configDesc = (USB_CONFIGURATION_DESCRIPTOR*)(((USB_DESCRIPTOR_REQUEST*)buffer0)->Data);
-	if (result < offsetof(USB_DESCRIPTOR_REQUEST, Data) + sizeof(USB_CONFIGURATION_DESCRIPTOR) ||
+	size_t offset = offsetof(USB_DESCRIPTOR_REQUEST, Data);
+	USB_CONFIGURATION_DESCRIPTOR* configDesc = (USB_CONFIGURATION_DESCRIPTOR*)(((USB_DESCRIPTOR_REQUEST*)buffer)->Data);
+	if (result < offset + sizeof(USB_CONFIGURATION_DESCRIPTOR) ||
 		configDesc->bDescriptorType != USB_CONFIGURATION_DESCRIPTOR_TYPE ||
 		configDesc->wTotalLength < sizeof(USB_CONFIGURATION_DESCRIPTOR)
 	)
 		return err::fail("invalid USB_CONFIGURATION_DESCRIPTOR");
 
-	size_t size = offsetof(USB_DESCRIPTOR_REQUEST, Data) + configDesc->wTotalLength;
-	descriptor->setCount(size + 1);
+	char buffer2[256];
+	sl::Array<char> descriptorBuffer(mem::StorageKind_Transient, buffer2, sizeof(buffer2));
+
+	descriptorBuffer.setCount(offset + configDesc->wTotalLength);
 
 	result = getDescriptorImpl(
-		descriptor->p(),
+		descriptorBuffer.p(),
 		port,
 		USB_CONFIGURATION_DESCRIPTOR_TYPE << 8,
 		0,
-		descriptor->getCount()
+		configDesc->wTotalLength
 	);
 
 	if (result == -1)
 		return false;
 
-	ASSERT(result == size);
-	descriptor->setCount(result);
-	descriptor->remove(0, offsetof(USB_DESCRIPTOR_REQUEST, Data));
+	descriptor->copy(descriptorBuffer.cp() + offset, result - offset);
 	return true;
 }
 
@@ -125,20 +137,20 @@ UsbHub::getStringDescriptor(
 	if (result == -1)
 		return false;
 
+	size_t offset = offsetof(USB_STRING_DESCRIPTOR, bString);
 	USB_STRING_DESCRIPTOR* stringDesc = (USB_STRING_DESCRIPTOR*)(((USB_DESCRIPTOR_REQUEST*)buffer)->Data);
 	if (stringDesc->bDescriptorType != USB_STRING_DESCRIPTOR_TYPE ||
-		stringDesc->bLength < offsetof(USB_STRING_DESCRIPTOR, bString)
+		stringDesc->bLength < offset
 	)
-		return err::fail("invalid USB_CONFIGURATION_DESCRIPTOR");
+		return err::fail("invalid USB_STRING_DESCRIPTOR");
 
-	size_t length = (stringDesc->bLength - offsetof(USB_STRING_DESCRIPTOR, bString)) / sizeof(wchar_t);
-
+	size_t length = (stringDesc->bLength - offset) / sizeof(wchar_t);
 	result = getDescriptorImpl(
 		buffer,
 		port,
 		(USB_STRING_DESCRIPTOR_TYPE << 8) | descriptorId,
 		languageId,
-		offsetof(USB_DESCRIPTOR_REQUEST, Data) + stringDesc->bLength
+		stringDesc->bLength
 	);
 
 	if (result == -1)

@@ -46,7 +46,7 @@ public:
 
 	bool
 	getConfigurationDescriptor(
-		sl::Array<char>* descriptor,
+		sl::RcArray<char>* descriptor,
 		uint_t port
 	) const;
 
@@ -61,7 +61,7 @@ public:
 protected:
 	size_t
 	getDescriptorImpl(
-		void* p, // at least sizeof(USB_DESCRIPTOR_REQUEST) + length
+		void* p, // at least offsetof(USB_DESCRIPTOR_REQUEST, Data) + length
 		uint_t port,
 		ushort_t value,
 		ushort_t index,

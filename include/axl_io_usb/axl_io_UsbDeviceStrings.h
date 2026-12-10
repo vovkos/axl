@@ -110,7 +110,7 @@ struct UsbDeviceStrings {
 	sl::String m_manufacturerDescriptor;
 	sl::String m_productDescriptor;
 	sl::String m_serialNumberDescriptor;
-	sl::Array<char> m_configDescriptor;
+	sl::RcArray<char> m_configDescriptor;
 #if (_AXL_OS_WIN)
 	sl::String_w m_hubInterfacePath;
 

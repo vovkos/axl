@@ -13,6 +13,7 @@
 
 #include "axl_sl_Handle.h"
 #include "axl_sl_Array.h"
+#include "axl_sl_RcArray.h"
 #include "axl_err_ErrorMgr.h"
 #include "axl_io_FilePathUtils.h"
 
