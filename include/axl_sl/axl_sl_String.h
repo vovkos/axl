@@ -66,21 +66,21 @@ protected:
 
 public:
 	StringRefBase() {
-		initialize();
+		init();
 	}
 
 	StringRefBase(const StringRef& src) {
-		initialize(src.m_hdr, src.m_p, src.m_length, src.m_isNullTerminated);
+		init(src.m_hdr, src.m_p, src.m_length, src.m_isNullTerminated);
 		incRef();
 	}
 
 	StringRefBase(StringRef&& src) {
-		initialize(src.m_hdr, src.m_p, src.m_length, src.m_isNullTerminated);
-		src.initialize();
+		init(src.m_hdr, src.m_p, src.m_length, src.m_isNullTerminated);
+		src.init();
 	}
 
 	StringRefBase(const C* p) {
-		initialize(NULL, p, Details::calcLength(p), p != NULL);
+		init(NULL, p, Details::calcLength(p), p != NULL);
 	}
 
 	StringRefBase(
@@ -88,7 +88,7 @@ public:
 		size_t length,
 		bool isNullTerminated = false
 	) {
-		initialize(NULL, p, length, isNullTerminated);
+		init(NULL, p, length, isNullTerminated);
 	}
 
 	StringRefBase(
@@ -96,14 +96,14 @@ public:
 		const void* end,
 		bool isNullTerminated = false
 	) {
-		initialize(NULL, p, (C*)end - p, isNullTerminated);
+		init(NULL, p, (C*)end - p, isNullTerminated);
 	}
 
 	StringRefBase(
 		rc::BufHdr* hdr,
 		const C* p
 	) {
-		initialize(hdr, p, Details::calcLength(p), p != NULL);
+		init(hdr, p, Details::calcLength(p), p != NULL);
 		incRef();
 	}
 
@@ -113,7 +113,7 @@ public:
 		size_t length,
 		bool isNullTerminated = false
 	) {
-		initialize(hdr, p, length, isNullTerminated);
+		init(hdr, p, length, isNullTerminated);
 		incRef();
 	}
 
@@ -123,7 +123,7 @@ public:
 		const void* end,
 		bool isNullTerminated = false
 	) {
-		initialize(hdr, p, (C*)end - p, isNullTerminated);
+		init(hdr, p, (C*)end - p, isNullTerminated);
 		incRef();
 	}
 
@@ -320,7 +320,7 @@ public:
 	void
 	release() {
 		decRef();
-		initialize();
+		init();
 	}
 
 	size_t
@@ -683,12 +683,12 @@ protected:
 	}
 
 	void
-	initialize() {
-		initialize(NULL, NULL, 0, false);
+	init() {
+		init(NULL, NULL, 0, false);
 	}
 
 	void
-	initialize(
+	init(
 		rc::BufHdr* hdr,
 		const C* p,
 		size_t length,
@@ -718,7 +718,7 @@ protected:
 		C* p = src.m_p;
 		size_t length = src.m_length;
 		bool isNullTerminated = src.m_isNullTerminated;
-		src.initialize();
+		src.init();
 		attach(hdr, p, length, isNullTerminated);
 	}
 

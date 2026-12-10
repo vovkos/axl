@@ -48,7 +48,7 @@ public:
 
 public:
 	ListBase() {
-		construct();
+		init();
 	}
 
 	bool
@@ -226,9 +226,7 @@ public:
 		this->m_head = src->m_head;
 		this->m_count += src->m_count;
 
-		src->m_head = NULL;
-		src->m_tail = NULL;
-		src->m_count = 0;
+		src->init();
 	}
 
 	void
@@ -249,9 +247,7 @@ public:
 		this->m_tail = src->m_tail;
 		this->m_count += src->m_count;
 
-		src->m_head = NULL;
-		src->m_tail = NULL;
-		src->m_count = 0;
+		src->init();
 	}
 
 	void
@@ -338,10 +334,19 @@ public:
 
 protected:
 	void
-	construct() {
-		this->m_head = NULL;
-		this->m_tail = NULL;
-		this->m_count = 0;
+	init() {
+		init(NULL, NULL, 0);
+	}
+
+	void
+	init(
+		T* head,
+		T* tail,
+		size_t count
+	) {
+		this->m_head = head;
+		this->m_tail = tail;
+		this->m_count = count;
 	}
 };
 
@@ -412,8 +417,22 @@ public:
 public:
 	OwningListBase() {}
 
+	OwningListBase(OwningListBase&& src) {
+		this->init(src.m_head, src.m_tail, src.m_count);
+		src.init();
+	}
+
 	~OwningListBase() {
 		clear();
+	}
+
+	OwningListBase&
+	operator = (OwningListBase&& src) {
+		ASSERT(this != &src);
+		clear();
+		this->init(src.m_head, src.m_tail, src.m_count);
+		src.init();
+		return *this;
 	}
 
 	void
@@ -428,7 +447,7 @@ public:
 			Delete()(p);
 		}
 
-		this->construct();
+		this->init();
 	}
 
 	Iterator
@@ -498,7 +517,7 @@ class AuxList: public ListBase<
 public:
 	void
 	clear() {
-		this->construct();
+		this->init();
 	}
 };
 

@@ -440,10 +440,7 @@ public:
 		}
 
 		freeBuffer();
-		this->m_p = src.m_p;
-		this->m_count = src.m_count;
-		m_maxCount = src.m_maxCount;
-		m_isExternalBuffer = false;
+		init(src.m_p, src.m_count, src.m_maxCount, false);
 		src.init();
 		return this->m_count;
 	}
@@ -826,20 +823,27 @@ public:
 		ASSERT(size >= sizeof(T));
 
 		freeBuffer();
-		this->m_p = (T*)p;
-		this->m_count = 0;
-		m_maxCount = size / sizeof(T);
-		m_isExternalBuffer = true;
+		init((T*)p, 0, size / sizeof(T), true);
 		return m_maxCount;
 	}
 
 protected:
 	void
 	init() {
-		this->m_p = NULL;
-		this->m_count = 0;
-		m_maxCount = 0;
-		m_isExternalBuffer = false;
+		init(NULL, 0, 0, false);
+	}
+
+	void
+	init(
+		T* p,
+		size_t count,
+		size_t maxCount,
+		bool isExternalBuffer
+	) {
+		this->m_p = p;
+		this->m_count = count;
+		m_maxCount = maxCount;
+		m_isExternalBuffer = isExternalBuffer;
 	}
 
 	void

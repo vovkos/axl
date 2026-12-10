@@ -151,9 +151,18 @@ public:
 protected:
 	void
 	init() {
-		this->m_p = NULL;
-		this->m_count = 0;
-		m_refCount = NULL;
+		init(NULL, NULL, 0);
+	}
+
+	void
+	init(
+		rc::RefCount* refCount,
+		const T* p,
+		size_t count
+	) {
+		m_refCount = refCount;
+		this->m_p = (T*)p;
+		this->m_count = count;
 	}
 
 	void
@@ -192,9 +201,7 @@ protected:
 			return;
 
 		decRef();
-		this->m_p = src.m_p;
-		this->m_count = src.m_count;
-		m_refCount = src.m_refCount;
+		init(src.m_refCount, src.m_p, src.m_count);
 		src.init();
 	}
 };

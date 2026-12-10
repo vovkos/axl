@@ -80,42 +80,42 @@ protected:
 
 public:
 	BufRef() {
-		initialize();
+		init();
 	}
 
 	BufRef(const BufRef& src) {
-		initialize(src.m_hdr, src.m_p, src.m_size);
+		init(src.m_hdr, src.m_p, src.m_size);
 		incRef();
 	}
 
 	BufRef(BufRef&& src) {
-		initialize(src.m_hdr, src.m_p, src.m_size);
-		src.initialize();
+		init(src.m_hdr, src.m_p, src.m_size);
+		src.init();
 	}
 
 	BufRef(const T* p) {
-		initialize(NULL, p, p ? SizeOf()(p) : 0);
+		init(NULL, p, p ? SizeOf()(p) : 0);
 	}
 
 	BufRef(
 		const T* p,
 		size_t size
 	) {
-		initialize(NULL, p, size);
+		init(NULL, p, size);
 	}
 
 	BufRef(
 		const T* p,
 		const void* end
 	) {
-		initialize(NULL, p, (char*)end - (char*)p);
+		init(NULL, p, (char*)end - (char*)p);
 	}
 
 	BufRef(
 		BufHdr* hdr,
 		const T* p
 	) {
-		initialize(hdr, p, p ? SizeOf()(p) : 0);
+		init(hdr, p, p ? SizeOf()(p) : 0);
 		incRef();
 	}
 
@@ -124,7 +124,7 @@ public:
 		const T* p,
 		size_t size
 	) {
-		initialize(hdr, p, size);
+		init(hdr, p, size);
 		incRef();
 	}
 
@@ -133,7 +133,7 @@ public:
 		const T* p,
 		const void* end
 	) {
-		initialize(hdr, p, (char*)end - (char*)p);
+		init(hdr, p, (char*)end - (char*)p);
 		incRef();
 	}
 
@@ -191,17 +191,17 @@ public:
 	void
 	release() {
 		decRef();
-		initialize();
+		init();
 	}
 
 protected:
 	void
-	initialize() {
-		initialize(NULL, NULL, 0);
+	init() {
+		init(NULL, NULL, 0);
 	}
 
 	void
-	initialize(
+	init(
 		BufHdr* hdr,
 		const T* p,
 		size_t size
@@ -228,7 +228,7 @@ protected:
 		BufHdr* hdr = src.m_hdr;
 		const T* p = src.m_p;
 		size_t size = src.m_size;
-		src.initialize();
+		src.init();
 		attach(hdr, p, size);
 	}
 

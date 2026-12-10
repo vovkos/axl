@@ -80,46 +80,46 @@ protected:
 
 public:
 	Ptr() {
-		initialize();
+		init();
 	}
 
 	Ptr(const NullPtr&) {
-		initialize();
+		init();
 	}
 
 	Ptr(const Ptr& src) {
-		initialize(src.m_p, src.m_refCount);
+		init(src.m_p, src.m_refCount);
 		incRef();
 	}
 
 	Ptr(Ptr&& src) {
-		initialize(src.m_p, src.m_refCount);
-		src.initialize();
+		init(src.m_p, src.m_refCount);
+		src.init();
 	}
 
 	template <typename T2>
 	Ptr(const Ptr<T2>& src) {
-		initialize(src.m_p, src.m_refCount);
+		init(src.m_p, src.m_refCount);
 		incRef();
 	}
 
 	template <typename T2>
 	Ptr(Ptr<T2>&& src) {
-		initialize(src.m_p, src.m_refCount);
-		src.initialize();
+		init(src.m_p, src.m_refCount);
+		src.init();
 	}
 
 	template <typename T2>
 	Ptr(const WeakPtr<T2>& src) {
 		if (src.m_refCount && src.m_refCount->incRefByWeakPtr())
-			initialize(src.m_p, src.m_refCount);
+			init(src.m_p, src.m_refCount);
 		else
-			initialize();
+			init();
 	}
 
 	template <typename T2>
 	Ptr(T2* p) {
-		initialize(p, p);
+		init(p, p);
 		incRef();
 	}
 
@@ -127,7 +127,7 @@ public:
 		T* p,
 		RefCount* refCount
 	) {
-		initialize(p, refCount);
+		init(p, refCount);
 		incRef();
 	}
 
@@ -239,7 +239,7 @@ public:
 	move(Ptr<T2>&& src) {
 		T2* p = src.m_p;
 		RefCount* refCount = src.m_refCount;
-		src.initialize();
+		src.init();
 		attach(p, refCount);
 	}
 
@@ -269,24 +269,24 @@ public:
 	DetachedPtr<T>
 	detach() {
 		DetachedPtr<T> detached(m_p, m_refCount);
-		initialize();
+		init();
 		return detached;
 	}
 
 	void
 	clear() {
 		decRef();
-		initialize();
+		init();
 	}
 
 protected:
 	void
-	initialize() {
-		initialize(NULL, NULL);
+	init() {
+		init(NULL, NULL);
 	}
 
 	void
-	initialize(
+	init(
 		T* p,
 		RefCount* refCount
 	) {
