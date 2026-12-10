@@ -46,14 +46,24 @@ public:
 	start(libusb_context* context = NULL);
 
 	void
-	stop() {
-		m_isTerminating = true;
-		waitAndClose();
-	}
+	stop();
 
 	void
 	threadFunc();
 };
+
+//. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+inline
+void
+UsbEventThread::stop() {
+	m_isTerminating = true;
+#if (LIBUSB_API_VERSION >= 0x01000105) // libusb 1.0.21+
+	if (isOpen()) // otherwise, stop waits for handleEvents(TimerGranularity) to time out
+		libusb_interrupt_event_handler(m_context);
+#endif
+	waitAndClose();
+}
 
 //. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
