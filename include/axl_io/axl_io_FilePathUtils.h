@@ -320,9 +320,8 @@ getSymbolicLinkTarget(
 	sl::String* targetName,
 	const sl::StringRef& linkName
 ) {
-	sl::SmallString_w linkName_w;
-	sl::String_w targetName_w;
-	linkName_w = linkName;
+	sl::SmallString_w linkName_w = linkName;
+	sl::SmallString_w targetName_w;
 	bool result = win::getSymbolicLinkTarget(&targetName_w, linkName_w);
 	if (!result)
 		return false;

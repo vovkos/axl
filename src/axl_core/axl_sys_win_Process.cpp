@@ -40,7 +40,7 @@ Process::create(
 
 	close();
 
-	sl::String_w mutableCmdLine = cmdLine;
+	sl::SmallString_w mutableCmdLine = cmdLine;
 	PROCESS_INFORMATION processInfo;
 
 	result = ::CreateProcessW(

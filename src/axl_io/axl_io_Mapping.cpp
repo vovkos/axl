@@ -77,7 +77,7 @@ Mapping::open(
 	uint_t protection = (flags & FileFlag_ReadOnly) ? PAGE_READONLY : PAGE_READWRITE;
 	uint_t access = (flags & FileFlag_ReadOnly) ? FILE_MAP_READ : FILE_MAP_READ | FILE_MAP_WRITE;
 
-	sl::String_w name_w = name;
+	sl::SmallString_w name_w = name;
 
 	bool result = (flags & FileFlag_OpenExisting) ?
 		m_mapping.open(access, false, name_w):

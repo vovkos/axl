@@ -12,6 +12,8 @@
 #pragma once
 
 #include "axl_sys_CaPch.h"
+#include "axl_sl_SmallArray.h"
+#include "axl_sl_SmallString.h"
 
 #if (_AXL_OS_LINUX)
 #	include "axl_io_SimpleMappedFile.h"

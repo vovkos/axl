@@ -15,6 +15,7 @@
 
 #include "axl_sys_win_SetupApiPch.h"
 #include "axl_sys_win_Registry.h"
+#include "axl_sl_SmallArray.h"
 #include "axl_err_Error.h"
 
 namespace axl {
@@ -251,7 +252,7 @@ DeviceInfo::getDeviceRegistryProperty(
 	uint_t propId,
 	sl::StringBase<T>* string
 ) const {
-	sl::Array<char> buffer;
+	sl::SmallArray<char> buffer;
 	bool result = getDeviceRegistryProperty(propId, &buffer);
 	if (!result)
 		return false;

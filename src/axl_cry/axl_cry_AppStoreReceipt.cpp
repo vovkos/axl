@@ -561,7 +561,7 @@ verifyAppStoreReceipt(
 	size_t size,
 	uint_t flags
 ) {
-	sl::Array<char> computerGuid;
+	sl::SmallArray<char> computerGuid;
 
 #if (_AXL_OS_DARWIN)
 	if (!(flags & VerifyAppStoreReceiptFlag_SkipSignatureCheck)) {

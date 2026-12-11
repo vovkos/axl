@@ -38,13 +38,13 @@ CodeAuthenticator::setup(
 
 bool
 CodeAuthenticator::verifyFile(const sl::StringRef& fileName) {
-	sl::String_w programName;
-	sl::String_w subjectName;
-	sl::String_w issuerName;
-	sl::Array<char> serialNumber;
+	sl::SmallString_w programName;
+	sl::SmallString_w subjectName;
+	sl::SmallString_w issuerName;
+	sl::SmallArray<char> serialNumber;
 
 	bool result = win::verifyAuthenticodeSignature(
-		sl::String_w(fileName),
+		sl::SmallString_w(fileName),
 		!m_expectedProgramName.isEmpty() ? &programName : NULL,
 		!m_expectedSubjectName.isEmpty() ? &subjectName : NULL,
 		!m_expectedIssuerName.isEmpty() ? &issuerName : NULL,

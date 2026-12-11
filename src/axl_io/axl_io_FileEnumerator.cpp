@@ -24,7 +24,7 @@ FileEnumerator::openDir(const sl::StringRef& dir) {
 	close();
 	m_nextFileName.clear();
 
-	sl::String_w fileName = dir;
+	sl::SmallString_w fileName = dir;
 	fileName.append(L"\\*.*");
 
 	WIN32_FIND_DATAW findData;

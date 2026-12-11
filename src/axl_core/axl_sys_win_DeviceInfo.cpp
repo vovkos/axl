@@ -36,12 +36,12 @@ DeviceInfo::getDeviceInstanceId(sl::String_w* string) const {
 
 bool
 DeviceInfo::getDeviceDriverPath(sl::String_w* string) const {
-	sl::String_w serviceName;
+	sl::SmallString_w serviceName;
 	bool result = getDeviceRegistryProperty(SPDRP_SERVICE, &serviceName);
 	if (!result)
 		return false;
 
-	sl::String_w regPath = L"System\\CurrentControlSet\\Services\\";
+	sl::SmallString_w regPath = L"System\\CurrentControlSet\\Services\\";
 	regPath += serviceName;
 
 	sys::win::RegKey regKey;
