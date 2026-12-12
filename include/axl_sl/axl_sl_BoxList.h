@@ -209,8 +209,12 @@ public:
 		return insertHeadEntry(entry);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	Iterator
-	insertHead(RvRefValueArg value) {
+	insertHead(V&& value) {
 		Entry* entry = new Entry(std::move(value));
 		return insertHeadEntry(entry);
 	}
@@ -221,8 +225,12 @@ public:
 		return insertTailEntry(entry);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	Iterator
-	insertTail(RvRefValueArg value) {
+	insertTail(V&& value) {
 		Entry* entry = new Entry(std::move(value));
 		return insertTailEntry(entry);
 	}
@@ -236,9 +244,13 @@ public:
 		return insertBeforeEntry(entry, before);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	Iterator
 	insertBefore(
-		RvRefValueArg value,
+		V&& value,
 		Iterator before
 	) {
 		Entry* entry = new Entry(std::move(value));
@@ -254,9 +266,13 @@ public:
 		return insertAfterEntry(entry, after);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	Iterator
 	insertAfter(
-		RvRefValueArg value,
+		V&& value,
 		Iterator after
 	) {
 		Entry* entry = new Entry(std::move(value));

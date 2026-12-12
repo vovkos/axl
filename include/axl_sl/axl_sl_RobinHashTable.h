@@ -220,10 +220,14 @@ public:
 		return visitImpl<ValueArg>(key, value);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	add(
 		KeyArg key,
-		RvRefValueArg value
+		V&& value
 	) {
 		return visitImpl<RvRefValueArg>(key, std::move(value));
 	}
@@ -236,10 +240,14 @@ public:
 		return visitImpl<ValueArg, false>(key, value);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	addIfNotExists(
 		KeyArg key,
-		RvRefValueArg value
+		V&& value
 	) {
 		return visitImpl<RvRefValueArg, false>(key, std::move(value));
 	}

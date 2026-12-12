@@ -31,6 +31,7 @@ set(
 	test_IniParser.cpp
 	test_Json.cpp
 	test_List.cpp
+	test_MoveOverloads.cpp
 	test_Packer.cpp
 	test_Packetizer.cpp
 	test_RangeTree.cpp

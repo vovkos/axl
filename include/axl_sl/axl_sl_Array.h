@@ -479,8 +479,12 @@ public:
 		return insert(-1, e, count);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	size_t
-	append(RvRefValueArg e) {
+	append(V&& e) {
 		return insert(-1, std::move(e));
 	}
 
@@ -599,10 +603,14 @@ public:
 		return this->m_count;
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, T>
+	>
 	size_t
 	insert(
 		size_t index,
-		RvRefValueArg e
+		V&& e
 	) {
 		T* dst = insertSpace(index, 1);
 		if (!dst)

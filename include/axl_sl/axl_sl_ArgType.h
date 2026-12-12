@@ -50,6 +50,34 @@ using RvRefArgType = typename std::conditional<
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
+// SFINAE guard for move overloads written as `template <typename V, ...> f(V&& value)`
+// next to a non-template `f(ValueArg value)`. A plain non-template `f(Value&&)` would be
+// ambiguous in two cases:
+//
+//   1. scalars: ValueArg is `Value` (by value), so `f(Value)` vs `f(Value&&)` for an rvalue --
+//      both are identity conversions, and the "rvalue binds better to &&" tie-break
+//      doesn't apply because `f(Value)` is not a reference binding;
+//
+//   2. ValueArg is not `const Value&` (e.g. String -> `const StringRef&`): `const char*`
+//      reaches both `StringRef` and `String` via different converting constructors --
+//      the two user-defined conversions can't be ranked.
+//
+// A deduced `V&&` doesn't convert, so the guard accepts only a non-const rvalue of
+// exactly Value (lvalues deduce V = Value&, const rvalues V = const Value), which fixes (2).
+// Scalars are refused outright: there's nothing to move, so the move overload
+// shouldn't exist (in the template form `f(Value)` would win anyway, as non-template)
+
+template <
+	typename T,
+	typename Value
+>
+using EnableIfRvRef = typename std::enable_if<
+	!std::is_scalar<Value>::value &&
+	std::is_same<T, Value>::value
+>::type;
+
+// . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
 // puts T into a non-deduced context, i.e. forces explicit template arguments
 // (same as C++20 std::type_identity_t)
 

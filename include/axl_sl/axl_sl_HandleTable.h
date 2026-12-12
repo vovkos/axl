@@ -65,8 +65,12 @@ public:
 		return add(m_seed, value);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	KeyArg
-	add(RvRefValueArg value) {
+	add(V&& value) {
 		return add(m_seed, std::move(value));
 	}
 
@@ -79,10 +83,14 @@ public:
 		return this->template visitImpl<ValueArg>(key, value)->getKey();
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	KeyArg
 	add(
 		KeyArg key,
-		RvRefValueArg value
+		V&& value
 	) {
 		key = findFreeKey(key);
 		return this->template visitImpl<RvRefValueArg>(key, std::move(value))->getKey();

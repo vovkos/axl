@@ -310,10 +310,14 @@ public:
 		return it;
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	add(
 		KeyArg key,
-		RvRefValueArg value
+		V&& value
 	) {
 		Iterator it = visit(key);
 		it->m_value = std::move(value);

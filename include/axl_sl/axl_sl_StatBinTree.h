@@ -313,10 +313,14 @@ public:
 		return insertHeadImpl<ValueArg>(stat, value);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	insertHead(
 		StatArg stat,
-		RvRefValueArg value
+		V&& value
 	) {
 		return insertHeadImpl<RvRefValueArg>(stat, std::move(value));
 	}
@@ -336,10 +340,14 @@ public:
 		return insertTailImpl<ValueArg>(stat, value);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	insertTail(
 		StatArg stat,
-		RvRefValueArg value
+		V&& value
 	) {
 		return insertTailImpl<RvRefValueArg>(stat, std::move(value));
 	}
@@ -367,10 +375,14 @@ public:
 		return insertBeforeImpl<ValueArg>(stat, value, beforeIt);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	insertBefore(
 		StatArg stat,
-		RvRefValueArg value,
+		V&& value,
 		ConstIterator beforeIt
 	) {
 		return insertBeforeImpl<RvRefValueArg>(stat, std::move(value), beforeIt);
@@ -399,10 +411,14 @@ public:
 		return insertAfterImpl<ValueArg>(stat, value, afterIt);
 	}
 
+	template <
+		typename V,
+		typename = EnableIfRvRef<V, Value>
+	>
 	Iterator
 	insertAfter(
 		StatArg stat,
-		RvRefValueArg value,
+		V&& value,
 		ConstIterator afterIt
 	) {
 		return insertAfterImpl<RvRefValueArg>(stat, std::move(value), afterIt);
