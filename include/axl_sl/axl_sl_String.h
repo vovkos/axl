@@ -2112,6 +2112,20 @@ typedef StringBase<utf8_t>  String_utf8;
 typedef StringBase<utf16_t> String_utf16;
 typedef StringBase<utf32_t> String_utf32;
 
+// for ?: opposite an lvalue -- both branches lvalues, no copy
+
+extern AXL_SELECT_ANY const StringRef       g_nullStringRef = StringRef();
+extern AXL_SELECT_ANY const StringRef_w     g_nullStringRef_w = StringRef_w();
+extern AXL_SELECT_ANY const StringRef_utf8  g_nullStringRef_utf8 = StringRef_utf8();
+extern AXL_SELECT_ANY const StringRef_utf16 g_nullStringRef_utf16 = StringRef_utf16();
+extern AXL_SELECT_ANY const StringRef_utf32 g_nullStringRef_utf32 = StringRef_utf32();
+
+extern AXL_SELECT_ANY const String       g_nullString = String();
+extern AXL_SELECT_ANY const String_w     g_nullString_w = String_w();
+extern AXL_SELECT_ANY const String_utf8  g_nullString_utf8 = String_utf8();
+extern AXL_SELECT_ANY const String_utf16 g_nullString_utf16 = String_utf16();
+extern AXL_SELECT_ANY const String_utf32 g_nullString_utf32 = String_utf32();
+
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
 // specializations for ArgType
