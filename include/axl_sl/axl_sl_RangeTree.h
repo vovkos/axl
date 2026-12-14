@@ -70,16 +70,6 @@ public:
 	getEndOffset() const {
 		return m_endOffset;
 	}
-
-	const Value&
-	getValue() const {
-		return m_value;
-	}
-
-	Value&
-	getValue() {
-		return m_value;
-	}
 };
 
 // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .

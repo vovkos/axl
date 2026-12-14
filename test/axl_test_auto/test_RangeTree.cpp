@@ -54,7 +54,7 @@ addRange(
 	AXL_TEST_ASSERT(it);
 	AXL_TEST_ASSERT(it->getKey() <= offset);
 	AXL_TEST_ASSERT(it->m_value.getEndOffset() >= offset + length);
-	AXL_TEST_ASSERT(it->m_value.getValue() == value);
+	AXL_TEST_ASSERT(it->m_value.m_value == value);
 
 	addReferenceRange(reference, offset, length, value);
 }
@@ -83,13 +83,13 @@ verifyTree(
 		AXL_TEST_ASSERT(it);
 		AXL_TEST_ASSERT(it->getKey() == offset);
 		AXL_TEST_ASSERT(it->m_value.getEndOffset() == i);
-		AXL_TEST_ASSERT(it->m_value.getValue() == value);
+		AXL_TEST_ASSERT(it->m_value.m_value == value);
 
 		RangeTree::ConstIterator nextIt = it.getNext();
 		if (nextIt) {
 			AXL_TEST_ASSERT(nextIt->getKey() >= it->m_value.getEndOffset());
 			if (nextIt->getKey() == it->m_value.getEndOffset())
-				AXL_TEST_ASSERT(nextIt->m_value.getValue() != value);
+				AXL_TEST_ASSERT(nextIt->m_value.m_value != value);
 		}
 
 		it++;
